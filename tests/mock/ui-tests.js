@@ -29,6 +29,13 @@ async function step(name, fn) {
   steps.push(name);
 }
 
+function lastMessageAtTop(chatEl) {
+  const messages = [...chatEl.querySelectorAll('.mes[mesid]')];
+  const last = messages[messages.length - 1];
+  if (!last) return false;
+  return Math.abs(last.getBoundingClientRect().top - chatEl.getBoundingClientRect().top) <= 2;
+}
+
 async function runTests() {
   await waitFor(
     () => !!document.getElementById('tlk-settings') && !!document.querySelector('#tlk-chat-toolbar'),
@@ -52,17 +59,18 @@ async function runTests() {
     const toolbar = document.querySelector('#tlk-chat-toolbar');
     assert(toolbar?.parentElement?.id === 'form_sheld', '工具条应放在 #form_sheld 中');
     assert(!document.querySelector('#qr--bar #tlk-chat-toolbar'), '工具条不应进入 #qr--bar');
+    assert(document.querySelector('#qr--bar #tlk-scroll-latest'), '最新按钮应在快捷回复栏中');
+    assert(
+      !document.querySelector('#tlk-chat-toolbar #tlk-scroll-latest'),
+      '最新按钮不应留在聊天工具条中',
+    );
     assert(document.querySelector('.tlk-tab[data-tlk-tab="chat"]')?.classList.contains('tlk-active'), '聊天标签未激活');
 
     const chatEl = document.querySelector('#chat');
-    const messages = [...chatEl.querySelectorAll('.mes[mesid]')];
-    const secondLast = messages[messages.length - 2];
-    const chatRect = chatEl.getBoundingClientRect();
-    const targetRect = secondLast.getBoundingClientRect();
     assert(chatEl.scrollHeight > chatEl.clientHeight, '模拟聊天区应可滚动，才能验证初次加载位置');
     assert(
-      Math.abs(targetRect.bottom - chatRect.bottom) <= 2,
-      `初次加载应停在倒数第二条消息底部，偏差：${targetRect.bottom - chatRect.bottom}`,
+      lastMessageAtTop(chatEl),
+      '初次加载应停在最后一条消息顶部',
     );
   });
 
@@ -99,6 +107,16 @@ async function runTests() {
       '阅读布局默认应展开',
     );
     assert(readingCard.querySelector('#tlk-wi-button-vertical'), '世界书按钮竖排应在阅读布局中');
+    assert(
+      readingCard.querySelector('#tlk-wi-button-vertical')?.closest('.tlk-subsection')
+        ?.querySelector('.tlk-subhead')?.textContent === '显示细节',
+      '世界书按钮竖排应与显示细节放在一起',
+    );
+    assert(
+      ![...readingCard.querySelectorAll('.tlk-subhead')].some((head) => head.textContent.includes('世界书')),
+      '世界书按钮竖排不应作为单独条目',
+    );
+    assert(!readingCard.textContent.includes('建议'), '阅读布局不应保留建议提示');
     assert(!document.querySelector('#tlk-hide-main-scrollbar'), '右侧滚动条独立开关应已移除');
 
     fontToggle.click();
@@ -139,12 +157,19 @@ async function runTests() {
     const atBottom = () => chatEl.scrollHeight - chatEl.clientHeight - chatEl.scrollTop <= 2;
 
     assert(autoJump?.checked === true, '自动跳转默认应启用');
-    assert(document.querySelector('#tlk-scroll-latest'), '聊天工具条应有最新按钮');
+    assert(document.querySelector('#qr--bar #tlk-scroll-latest'), '快捷回复栏应有最新按钮');
+
+    document.querySelector('#qr--bar #tlk-scroll-latest').remove();
+    await waitFor(
+      () => !!document.querySelector('#qr--bar #tlk-scroll-latest'),
+      2000,
+      '快捷回复栏重绘后恢复最新按钮',
+    );
 
     chatEl.style.maxHeight = '120px';
     chatEl.scrollTop = 0;
     assert(chatEl.scrollHeight > chatEl.clientHeight, '测试前聊天区应可滚动');
-    document.querySelector('#tlk-scroll-latest').click();
+    document.querySelector('#qr--bar #tlk-scroll-latest').click();
     assert(atBottom(), '点击最新按钮后应滚动到底部');
 
     chatEl.scrollTop = 0;
@@ -154,15 +179,9 @@ async function runTests() {
     chatEl.scrollTop = 0;
     eventApi.eventSource.emit(eventApi.event_types.CHAT_CHANGED);
     await waitFor(
-      () => {
-        const messages = [...chatEl.querySelectorAll('.mes[mesid]')];
-        const secondLast = messages[messages.length - 2];
-        return Math.abs(
-          secondLast.getBoundingClientRect().bottom - chatEl.getBoundingClientRect().bottom,
-        ) <= 2;
-      },
+      () => lastMessageAtTop(chatEl),
       2000,
-      '首次交互前的加载期聊天事件停在倒数第二条消息底部',
+      '首次交互前的加载期聊天事件停在最后一条消息顶部',
     );
 
     chatEl.scrollTop = 0;
@@ -172,7 +191,7 @@ async function runTests() {
 
     autoJump.click();
     assert(autoJump.checked === false, '自动跳转开关未关闭');
-    assert(!document.querySelector('#tlk-scroll-latest'), '关闭自动跳转后最新按钮应隐藏');
+    assert(!document.querySelector('#qr--bar #tlk-scroll-latest'), '关闭自动跳转后最新按钮应隐藏');
     assert(
       readSavedSettings()['tavern-lite-kit']?.chat?.autoJump?.enabled === false,
       '关闭自动跳转未保存',
@@ -184,7 +203,11 @@ async function runTests() {
 
     autoJump.click();
     assert(autoJump.checked === true, '自动跳转开关未重新打开');
-    await waitFor(() => !!document.querySelector('#tlk-scroll-latest'), 2000, '重新启用后出现最新按钮');
+    await waitFor(
+      () => !!document.querySelector('#qr--bar #tlk-scroll-latest'),
+      2000,
+      '重新启用后出现最新按钮',
+    );
     assert(
       readSavedSettings()['tavern-lite-kit']?.chat?.autoJump?.enabled === true,
       '重新启用自动跳转未保存',
@@ -213,13 +236,21 @@ async function runTests() {
     assert(document.querySelector('.mes[mesid="3"]').classList.contains('tlk-jump-flash'), '跳转按钮应定位消息');
   });
 
-  await step('字体添加与应用、删除', async () => {
+  await step('字体添加、自动启用与应用、删除', async () => {
     document.querySelector('.tlk-tab[data-tlk-tab="beautify"]').click();
+    const fontEnabled = document.querySelector('#tlk-font-enabled');
+    const fontCss = document.querySelector('#tlk-font-css');
+    assert(fontCss.rows === 3, '字体 CSS 输入框应为 3 行');
+    assert(fontEnabled.checked === true, '字体默认应启用');
+    fontEnabled.click();
+    assert(fontEnabled.checked === false, '字体开关未关闭');
+    await waitFor(() => !document.querySelector('#tlk-font-style'), 2000, '关闭字体后移除字体样式');
+
     document.querySelector('#tlk-font-name').value = 'TestFont';
-    document.querySelector('#tlk-font-css').value =
-      '@font-face { font-family: "TestFont"; src: local("Arial"); }';
+    fontCss.value = '@font-face { font-family: "TestFont"; src: local("Arial"); }';
     document.querySelector('#tlk-font-add').click();
     await waitFor(() => !!document.querySelector('#tlk-font-style'), 3000, '字体样式标签注入');
+    assert(fontEnabled.checked === true, '添加字体会自动启用字体功能');
     assert(
       document.querySelector('#tlk-font-style').textContent.includes('TestFont'),
       '字体样式里没有 TestFont',
@@ -230,6 +261,25 @@ async function runTests() {
     const savedFonts = readSavedSettings()['tavern-lite-kit']?.fonts;
     assert(savedFonts?.list?.length === 1, '字体列表未保存');
     assert(savedFonts?.list?.[0]?.family === 'TestFont', '字体 family 未保存');
+    assert(savedFonts?.enabled === true, '添加字体后的启用状态未保存');
+
+    fontEnabled.click();
+    assert(fontEnabled.checked === false, '字体开关未再次关闭');
+    await waitFor(() => !document.querySelector('#tlk-font-style'), 2000, '关闭字体后移除字体样式');
+    assert(
+      document.querySelector('#tlk-font-current-name').textContent === 'TestFont（未启用）',
+      '关闭时当前字体应显示未启用',
+    );
+    assert(!document.querySelector('.tlk-font-item.is-current'), '关闭时字体项不应显示为已应用');
+    document.querySelector('.tlk-font-apply').click();
+    await waitFor(() => !!document.querySelector('#tlk-font-style'), 2000, '重新应用字体后注入样式');
+    assert(fontEnabled.checked === true, '重新应用字体会自动启用字体功能');
+    assert(document.querySelector('#tlk-font-current-name').textContent === 'TestFont', '重新应用后当前字体显示不正确');
+    assert(document.querySelector('.tlk-font-item').classList.contains('is-current'), '重新应用后字体项未高亮');
+    assert(
+      readSavedSettings()['tavern-lite-kit']?.fonts?.enabled === true,
+      '重新应用后的启用状态未保存',
+    );
 
     document.querySelector('.tlk-font-delete').click();
     await waitFor(() => !document.querySelector('#tlk-font-style'), 2000, '删除字体后样式标签移除');

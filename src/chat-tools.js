@@ -19,6 +19,8 @@ let lastSearchResult = null;
 let hideOverlay = null;
 let autoJumpTimer = null;
 let hasUserInteracted = false;
+let quickReplyObserver = null;
+let quickReplyInjectFrame = null;
 
 const SEARCH_WRAP_SELECTOR = '.tlk-chat-search-wrap';
 
@@ -55,19 +57,16 @@ function scrollChatToLatest() {
   chat.scrollTop = chat.scrollHeight;
 }
 
-/** 初次加载时停在倒数第二条消息的底部；不足两条消息时回退到底部。 */
-function scrollToSecondLastBottom() {
+/** 初次加载时停在最后一条消息的顶部。 */
+function scrollToLastMessageTop() {
   const chat = document.querySelector('#chat');
   if (!chat) return;
   const messages = chat.querySelectorAll('.mes[mesid]');
-  if (messages.length < 2) {
-    chat.scrollTop = chat.scrollHeight;
-    return;
-  }
-  const secondLast = messages[messages.length - 2];
+  const last = messages[messages.length - 1];
+  if (!last) return;
   const chatRect = chat.getBoundingClientRect();
-  const targetRect = secondLast.getBoundingClientRect();
-  chat.scrollTop += targetRect.bottom - chatRect.bottom;
+  const targetRect = last.getBoundingClientRect();
+  chat.scrollTop += targetRect.top - chatRect.top;
 }
 
 function scheduleAutoJump(delay = 150, scroll = scrollChatToLatest) {
@@ -84,7 +83,6 @@ function scheduleAutoJump(delay = 150, scroll = scrollChatToLatest) {
 function buildToolbarContent(bar) {
   const navEnabled = !!settings.chat.nav.enabled;
   const hideEnabled = !!settings.chat.hide.enabled;
-  const autoJumpEnabled = !!settings.chat.autoJump.enabled;
 
   const parts = [];
   if (navEnabled) {
@@ -109,13 +107,6 @@ function buildToolbarContent(bar) {
           <i class="fa-solid fa-arrow-right"></i>
         </button>
       </span>
-    `);
-  }
-  if (autoJumpEnabled) {
-    right.push(`
-      <button type="button" id="tlk-scroll-latest" class="tlk-text-button" title="滚动至最新消息">
-        <i class="fa-solid fa-arrow-down"></i><span>最新</span>
-      </button>
     `);
   }
   if (hideEnabled) {
@@ -198,8 +189,59 @@ function insertToolbar(bar) {
   }
 }
 
+function getQuickReplyButtonContainer() {
+  const bar = document.getElementById('qr--bar');
+  if (!bar) return null;
+  return bar.querySelector(':scope > .qr--buttons') || bar;
+}
+
+function ensureLatestButton() {
+  const existing = document.getElementById('tlk-scroll-latest');
+  if (!settings.chat.autoJump.enabled) {
+    existing?.remove();
+    return;
+  }
+
+  const container = getQuickReplyButtonContainer();
+  if (!container) return;
+
+  if (!existing) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'tlk-scroll-latest';
+    button.className = 'qr--button menu_button tlk-qr-latest';
+    button.title = '滚动至最新消息';
+    button.innerHTML = '<i class="fa-solid fa-arrow-down"></i><span>最新</span>';
+    container.appendChild(button);
+    return;
+  }
+
+  if (existing.parentElement !== container) {
+    container.appendChild(existing);
+  }
+}
+
+function scheduleLatestButtonInjection() {
+  if (quickReplyInjectFrame) return;
+  quickReplyInjectFrame = requestAnimationFrame(() => {
+    quickReplyInjectFrame = null;
+    ensureLatestButton();
+  });
+}
+
+function observeQuickReplyArea() {
+  if (quickReplyObserver) return;
+  const host = document.getElementById('form_sheld');
+  if (!host) return;
+  quickReplyObserver = new MutationObserver(scheduleLatestButtonInjection);
+  quickReplyObserver.observe(host, { childList: true, subtree: true });
+}
+
 function ensureToolbar() {
-  if (!settings.chat.nav.enabled && !settings.chat.hide.enabled && !settings.chat.autoJump.enabled) {
+  observeQuickReplyArea();
+  ensureLatestButton();
+
+  if (!settings.chat.nav.enabled && !settings.chat.hide.enabled) {
     document.getElementById('tlk-chat-toolbar')?.remove();
     hideSearchResults();
     return;
@@ -526,7 +568,7 @@ function onChatChanged() {
   hideSearchResults();
   lastSearchResult = null;
   ensureToolbar();
-  scheduleAutoJump(150, hasUserInteracted ? scrollChatToLatest : scrollToSecondLastBottom);
+  scheduleAutoJump(150, hasUserInteracted ? scrollChatToLatest : scrollToLastMessageTop);
   setTimeout(() => {
     ensureToolbar();
     updateChatCount();
@@ -628,7 +670,7 @@ export function initChatTools() {
   settings = getSettings();
   bindEvents();
   ensureToolbar();
-  scheduleAutoJump(300, scrollToSecondLastBottom);
+  scheduleAutoJump(300, scrollToLastMessageTop);
   setTimeout(() => {
     ensureToolbar();
     updateChatCount();

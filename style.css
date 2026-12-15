@@ -187,15 +187,6 @@
   color: var(--tlk-accent);
 }
 
-#tlk-settings .tlk-note {
-  margin: 10px 0 0;
-  padding: 7px 9px;
-  border-left: 2px solid var(--tlk-accent);
-  border-radius: 0 6px 6px 0;
-  background: var(--tlk-soft-bg);
-  opacity: 0.85;
-}
-
 #tlk-settings input[type="checkbox"] {
   accent-color: var(--tlk-accent);
 }
@@ -284,6 +275,10 @@
   resize: vertical;
   min-height: 90px;
   line-height: 1.45;
+}
+
+#tlk-settings #tlk-font-css {
+  min-height: 46px;
 }
 
 #tlk-settings .tlk-code {
@@ -550,6 +545,13 @@
 #tlk-chat-toolbar .tlk-text-button {
   width: auto;
   padding: 0 8px;
+  white-space: nowrap;
+}
+
+#qr--bar .tlk-qr-latest {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   white-space: nowrap;
 }
 

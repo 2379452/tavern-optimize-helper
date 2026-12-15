@@ -334,9 +334,10 @@ async function main() {
     console.log('PASS  刷新后美化分区折叠状态持久化');
     const autoJump = await cdp.evaluate(`(() => ({
       enabled: document.querySelector('#tlk-auto-jump-enabled')?.checked === true,
-      latestButton: !!document.querySelector('#tlk-scroll-latest'),
+      latestButton: !!document.querySelector('#qr--bar #tlk-scroll-latest'),
+      toolbarLatest: !!document.querySelector('#tlk-chat-toolbar #tlk-scroll-latest'),
     }))()`);
-    if (!autoJump.enabled || !autoJump.latestButton) {
+    if (!autoJump.enabled || !autoJump.latestButton || autoJump.toolbarLatest) {
       throw new Error(`刷新后自动跳转未生效：${JSON.stringify(autoJump)}`);
     }
     console.log('PASS  刷新后自动跳转设置与最新按钮仍生效');

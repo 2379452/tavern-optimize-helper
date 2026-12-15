@@ -41,7 +41,7 @@ export const PANEL_HTML = `
               <span>启用</span>
             </label>
           </div>
-          <p class="tlk-hint">页面初次加载时停在倒数第二条消息底部；切换聊天或发送用户消息后滚动到最新楼层。聊天工具条上会显示「最新」按钮，可随时回到底部。</p>
+          <p class="tlk-hint">页面初次加载时停在最后一条消息顶部；切换聊天或发送用户消息后滚动到最新楼层。快捷回复栏上会显示「最新」按钮，可随时回到底部。</p>
         </div>
 
         <div class="tlk-card">
@@ -77,14 +77,14 @@ export const PANEL_HTML = `
             </label>
           </div>
           <div class="tlk-card-body" id="tlk-card-body-fonts" hidden>
-            <p class="tlk-hint">粘贴 @import 或 @font-face CSS 后添加。也可以只填一个 http(s) 字体链接，并在“字体名称”里写 CSS 的 font-family。字体只保存在本机酒馆设置里。</p>
+            <p class="tlk-hint">粘贴 @import 或 @font-face CSS 后添加。也可以只填一个 http(s) 字体链接，并在“字体名称”里写 CSS 的 font-family。添加或重新应用字体会自动启用字体功能；字体只保存在本机酒馆设置里。</p>
             <div class="tlk-font-current">当前字体：<b id="tlk-font-current-name">未选择</b></div>
             <div class="tlk-form">
               <label class="tlk-label" for="tlk-font-name">字体名称</label>
               <input type="text" class="text_pole tlk-input" id="tlk-font-name"
                 placeholder="可留空，自动从 CSS 的 font-family 读取">
               <label class="tlk-label" for="tlk-font-css">字体 CSS</label>
-              <textarea class="text_pole tlk-textarea" id="tlk-font-css" rows="6"
+              <textarea class="text_pole tlk-textarea" id="tlk-font-css" rows="3"
                 placeholder='@import url("https://fontsapi.zeoseven.com/256/main/result.css");&#10;body { font-family: "Huiwen-mincho"; }&#10;&#10;或者：&#10;@font-face { font-family: "MyFont"; src: url("https://example.com/font.woff2") format("woff2"); }&#10;&#10;或者直接填：https://example.com/font.woff2'></textarea>
               <div class="tlk-actions">
                 <button type="button" class="menu_button tlk-btn" id="tlk-font-add">
@@ -135,6 +135,7 @@ export const PANEL_HTML = `
                 <label class="checkbox_label"><input type="checkbox" id="tlk-hide-names"><span>隐藏消息名字文本</span></label>
                 <label class="checkbox_label"><input type="checkbox" id="tlk-hide-copy"><span>隐藏代码块复制按钮</span></label>
                 <label class="checkbox_label"><input type="checkbox" id="tlk-hide-scrollbar"><span>隐藏滚动条</span></label>
+                <label class="checkbox_label"><input type="checkbox" id="tlk-wi-button-vertical"><span>世界书按钮竖排</span></label>
               </div>
               <p class="tlk-hint">“隐藏滚动条”同时隐藏消息区、抽屉等内部滚动条和界面最右侧的主滚动条，页面仍可正常滚动。</p>
             </div>
@@ -153,13 +154,6 @@ export const PANEL_HTML = `
               </div>
             </div>
 
-            <div class="tlk-subsection">
-              <div class="tlk-subhead"><i class="fa-solid fa-book-atlas" aria-hidden="true"></i>世界书</div>
-              <label class="checkbox_label"><input type="checkbox" id="tlk-wi-button-vertical"><span>世界书按钮竖排</span></label>
-              <p class="tlk-hint">把世界书条目右侧的移动 / 复制 / 删除按钮改为竖排，给条目标题和字段留出更多横向空间。若同时启用毛球点心铺的「世界书按钮竖排」，建议只保留一个。</p>
-            </div>
-
-            <p class="tlk-hint tlk-note">如果已开启小白X的“沉浸布局”，建议不要同时启用这里的全宽模式；两者都会调整消息布局，同时开启可能产生 UI 冲突。</p>
           </div>
         </section>
 

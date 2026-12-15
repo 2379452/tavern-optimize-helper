@@ -50,6 +50,10 @@ function getCurrentFont() {
   return settings.fonts.list.find((font) => font.id === settings.fonts.currentId) || null;
 }
 
+function isFontActive(font) {
+  return !!settings.fonts.enabled && !!font && settings.fonts.currentId === font.id;
+}
+
 function removeAppliedFont() {
   document.getElementById(STYLE_ID)?.remove();
 }
@@ -91,12 +95,11 @@ function addFont(name, cssText) {
   };
   settings.fonts.list.push(font);
   settings.fonts.currentId = font.id;
+  settings.fonts.enabled = true;
   saveSettings();
   applyCurrentFont();
   refreshFontUi();
-  toast(settings.fonts.enabled
-    ? `已添加并应用字体：${font.name}`
-    : `已添加字体：${font.name}（字体功能当前关闭，启用后生效）`);
+  toast(`已添加并应用字体：${font.name}`);
   return true;
 }
 
@@ -127,8 +130,15 @@ function clearAllFonts() {
 }
 
 function toggleFont(id) {
-  if (!settings.fonts.list.some((font) => font.id === id)) return;
-  settings.fonts.currentId = settings.fonts.currentId === id ? null : id;
+  const font = settings.fonts.list.find((item) => item.id === id);
+  if (!font) return;
+  if (!settings.fonts.enabled) {
+    // 字体功能关闭时点击“应用”，直接启用并应用这个字体。
+    settings.fonts.enabled = true;
+    settings.fonts.currentId = id;
+  } else {
+    settings.fonts.currentId = settings.fonts.currentId === id ? null : id;
+  }
   saveSettings();
   applyCurrentFont();
   refreshFontUi();
@@ -151,8 +161,13 @@ function renderFontList() {
   const currentNameEl = uiRoot.querySelector('#tlk-font-current-name');
   if (!listEl) return;
 
-  const current = getCurrentFont();
-  if (currentNameEl) currentNameEl.textContent = current ? current.name : '未选择';
+  const selected = getCurrentFont();
+  const current = settings.fonts.enabled ? selected : null;
+  if (currentNameEl) {
+    currentNameEl.textContent = current
+      ? current.name
+      : (selected ? `${selected.name}（未启用）` : '未选择');
+  }
   listEl.replaceChildren();
 
   if (settings.fonts.list.length === 0) {
@@ -166,7 +181,8 @@ function renderFontList() {
   for (const font of settings.fonts.list) {
     const item = document.createElement('div');
     item.className = 'tlk-font-item';
-    item.classList.toggle('is-current', font.id === settings.fonts.currentId);
+    const active = isFontActive(font);
+    item.classList.toggle('is-current', active);
 
     const info = document.createElement('div');
     info.className = 'tlk-font-info';
@@ -187,11 +203,11 @@ function renderFontList() {
     const applyButton = createIconButton(
       'apply',
       font,
-      font.id === settings.fonts.currentId ? '停用这个字体' : '应用这个字体',
-      font.id === settings.fonts.currentId ? 'fa-toggle-on' : 'fa-toggle-off',
+      active ? '停用这个字体' : '应用这个字体',
+      active ? 'fa-toggle-on' : 'fa-toggle-off',
     );
     applyButton.classList.add('tlk-font-apply');
-    applyButton.title = font.id === settings.fonts.currentId ? '停用字体' : '应用字体';
+    applyButton.title = active ? '停用字体' : '应用字体';
     applyButton.setAttribute('aria-label', applyButton.title);
 
     const deleteButton = createIconButton('delete', font, '删除字体', 'fa-trash');
