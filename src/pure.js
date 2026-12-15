@@ -4,7 +4,7 @@
  */
 
 export const EXT_ID = 'tavern-lite-kit';
-export const VERSION = '1.2.2';
+export const VERSION = '1.3.0';
 
 export function createDefaultSettings() {
   return {
@@ -44,7 +44,6 @@ export function createDefaultSettings() {
     },
     ui: {
       collapsedSections: {
-        'beautify-fonts': true,
         'beautify-reading': false,
         'beautify-custom-css': true,
       },
@@ -64,7 +63,7 @@ export function mergeDefaults(target, defaults) {
       if (!Array.isArray(target[key])) target[key] = [];
     } else if (isPlainObject(def)) {
       target[key] = mergeDefaults(target[key], def);
-    } else if (target[key] === undefined || typeof target[key] !== typeof def) {
+    } else if (target[key] === undefined || (def !== null && typeof target[key] !== typeof def)) {
       target[key] = def;
     }
   }

@@ -103,6 +103,17 @@
   display: none !important;
 }
 
+#tlk-settings .tlk-font-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+#tlk-settings .tlk-font-columns > .tlk-card {
+  margin-bottom: 0;
+}
+
 #tlk-settings .tlk-card-toggle {
   appearance: none;
   display: inline-flex;
@@ -951,6 +962,10 @@ body.tlk-wi-button-vertical .tlk-wi-btn-group > .menu_button {
   }
 
   #tlk-settings .tlk-check-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tlk-settings .tlk-font-columns {
     grid-template-columns: minmax(0, 1fr);
   }
 

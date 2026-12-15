@@ -20,7 +20,7 @@ test('mergeDefaults 补全嵌套字段并保留已有值', () => {
       nav: { enabled: false },
       extraField: 123,
     },
-    fonts: { list: [{ id: 'x' }] },
+    fonts: { list: [{ id: 'x' }], currentId: 'x' },
   };
   const merged = mergeDefaults(saved, defaults);
 
@@ -31,12 +31,12 @@ test('mergeDefaults 补全嵌套字段并保留已有值', () => {
   assert.equal('fold' in merged.chat, false);
   assert.equal('folds' in merged.chat, false);
   assert.deepEqual(merged.fonts.list, [{ id: 'x' }]);
+  assert.equal(merged.fonts.currentId, 'x');
   assert.equal(merged.fonts.enabled, true);
   assert.equal(merged.beautify.chatFontScale, 1);
   assert.equal(merged.beautify.hideScrollbar, false);
   assert.equal('hideMainScrollbar' in merged.beautify, false);
   assert.equal(merged.beautify.wiButtonVertical, false);
-  assert.equal(merged.ui.collapsedSections['beautify-fonts'], true);
   assert.equal(merged.ui.collapsedSections['beautify-reading'], false);
   assert.equal(merged.ui.collapsedSections['beautify-custom-css'], true);
 });

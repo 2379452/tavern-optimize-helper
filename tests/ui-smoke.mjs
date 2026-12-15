@@ -321,7 +321,7 @@ async function main() {
     }
     console.log('PASS  刷新后消息折叠功能与设置已移除');
     const collapsed = await cdp.evaluate(`(() => {
-      const card = document.querySelector('[data-tlk-collapsible="beautify-fonts"]');
+      const card = document.querySelector('[data-tlk-collapsible="beautify-custom-css"]');
       return {
         collapsed: card?.classList.contains('is-collapsed'),
         expanded: card?.querySelector('.tlk-card-toggle')?.getAttribute('aria-expanded'),
@@ -341,6 +341,27 @@ async function main() {
       throw new Error(`刷新后自动跳转未生效：${JSON.stringify(autoJump)}`);
     }
     console.log('PASS  刷新后自动跳转设置与最新按钮仍生效');
+    const fontPersist = await cdp.evaluate(`(() => {
+      const saved = JSON.parse(localStorage.getItem('tlk_mock_extension_settings') || '{}')['tavern-lite-kit']?.fonts || {};
+      return {
+        savedEnabled: saved.enabled === true,
+        savedCurrent: typeof saved.currentId === 'string'
+          && (saved.list || []).some((font) => font.id === saved.currentId),
+        checkbox: document.querySelector('#tlk-font-enabled')?.checked === true,
+        styleInjected: !!document.querySelector('#tlk-font-style'),
+        currentItem: !!document.querySelector('.tlk-font-item.is-current'),
+      };
+    })()`);
+    if (
+      !fontPersist.savedEnabled
+      || !fontPersist.savedCurrent
+      || !fontPersist.checkbox
+      || !fontPersist.styleInjected
+      || !fontPersist.currentItem
+    ) {
+      throw new Error(`刷新后字体未保持启用：${JSON.stringify(fontPersist)}`);
+    }
+    console.log('PASS  刷新后字体启用状态与当前字体保持');
     await cdp.screenshot(path.join(SHOTS_DIR, 'ui-desktop-after-reload.png'));
 
     // 4. 旧版设置迁移：右侧滚动条并入隐藏滚动条，消息折叠设置清理

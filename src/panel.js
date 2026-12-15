@@ -14,6 +14,9 @@ export const PANEL_HTML = `
         <button type="button" class="tlk-tab" data-tlk-tab="beautify" role="tab" aria-selected="false">
           <i class="fa-solid fa-palette"></i><span>美化</span>
         </button>
+        <button type="button" class="tlk-tab" data-tlk-tab="fonts" role="tab" aria-selected="false">
+          <i class="fa-solid fa-font"></i><span>字体</span>
+        </button>
       </div>
 
       <!-- 聊天 -->
@@ -63,42 +66,6 @@ export const PANEL_HTML = `
 
       <!-- 美化 -->
       <section class="tlk-pane" data-tlk-pane="beautify" role="tabpanel">
-        <!-- 字体管理 -->
-        <section class="tlk-card tlk-card-collapsible is-collapsed" data-tlk-collapsible="beautify-fonts">
-          <div class="tlk-card-head">
-            <button type="button" class="tlk-card-toggle" aria-expanded="false"
-              aria-controls="tlk-card-body-fonts">
-              <span class="tlk-card-chevron" aria-hidden="true"></span>
-              <span class="tlk-card-title"><i class="fa-solid fa-font" aria-hidden="true"></i>字体管理</span>
-            </button>
-            <label class="tlk-switch">
-              <input type="checkbox" id="tlk-font-enabled">
-              <span>启用</span>
-            </label>
-          </div>
-          <div class="tlk-card-body" id="tlk-card-body-fonts" hidden>
-            <p class="tlk-hint">粘贴 @import 或 @font-face CSS 后添加。也可以只填一个 http(s) 字体链接，并在“字体名称”里写 CSS 的 font-family。添加或重新应用字体会自动启用字体功能；字体只保存在本机酒馆设置里。</p>
-            <div class="tlk-font-current">当前字体：<b id="tlk-font-current-name">未选择</b></div>
-            <div class="tlk-form">
-              <label class="tlk-label" for="tlk-font-name">字体名称</label>
-              <input type="text" class="text_pole tlk-input" id="tlk-font-name"
-                placeholder="可留空，自动从 CSS 的 font-family 读取">
-              <label class="tlk-label" for="tlk-font-css">字体 CSS</label>
-              <textarea class="text_pole tlk-textarea" id="tlk-font-css" rows="3"
-                placeholder='@import url("https://fontsapi.zeoseven.com/256/main/result.css");&#10;body { font-family: "Huiwen-mincho"; }&#10;&#10;或者：&#10;@font-face { font-family: "MyFont"; src: url("https://example.com/font.woff2") format("woff2"); }&#10;&#10;或者直接填：https://example.com/font.woff2'></textarea>
-              <div class="tlk-actions">
-                <button type="button" class="menu_button tlk-btn" id="tlk-font-add">
-                  <i class="fa-solid fa-plus"></i><span>添加字体</span>
-                </button>
-                <button type="button" class="menu_button tlk-btn" id="tlk-font-clear-all">
-                  <i class="fa-solid fa-trash"></i><span>清空字体库</span>
-                </button>
-              </div>
-            </div>
-            <div id="tlk-font-list" class="tlk-list"></div>
-          </div>
-        </section>
-
         <!-- 阅读布局 -->
         <section class="tlk-card tlk-card-collapsible" data-tlk-collapsible="beautify-reading">
           <div class="tlk-card-head">
@@ -184,6 +151,48 @@ export const PANEL_HTML = `
             </div>
           </div>
         </section>
+      </section>
+
+      <!-- 字体 -->
+      <section class="tlk-pane" data-tlk-pane="fonts" role="tabpanel">
+        <div class="tlk-font-columns">
+          <section class="tlk-card tlk-font-add-card">
+            <div class="tlk-card-head">
+              <h4><i class="fa-solid fa-plus"></i>添加字体</h4>
+            </div>
+            <p class="tlk-hint">粘贴 @import / @font-face CSS，或填 http(s) 字体直链（需同时填写字体名称）。添加后自动启用并应用。</p>
+            <div class="tlk-form">
+              <label class="tlk-label" for="tlk-font-name">字体名称</label>
+              <input type="text" class="text_pole tlk-input" id="tlk-font-name"
+                placeholder="可留空，自动从 CSS 的 font-family 读取">
+              <label class="tlk-label" for="tlk-font-css">字体 CSS</label>
+              <textarea class="text_pole tlk-textarea" id="tlk-font-css" rows="3"
+                placeholder='@import url("https://fontsapi.zeoseven.com/256/main/result.css");&#10;body { font-family: "Huiwen-mincho"; }&#10;&#10;或者：&#10;@font-face { font-family: "MyFont"; src: url("https://example.com/font.woff2") format("woff2"); }&#10;&#10;或者直接填：https://example.com/font.woff2'></textarea>
+              <div class="tlk-actions">
+                <button type="button" class="menu_button tlk-btn" id="tlk-font-add">
+                  <i class="fa-solid fa-plus"></i><span>添加字体</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="tlk-card tlk-font-library-card">
+            <div class="tlk-card-head">
+              <h4><i class="fa-solid fa-list"></i>字体库</h4>
+              <label class="tlk-switch">
+                <input type="checkbox" id="tlk-font-enabled">
+                <span>启用</span>
+              </label>
+            </div>
+            <div class="tlk-font-current">当前字体：<b id="tlk-font-current-name">未选择</b></div>
+            <div id="tlk-font-list" class="tlk-list"></div>
+            <div class="tlk-actions">
+              <button type="button" class="menu_button tlk-btn" id="tlk-font-clear-all">
+                <i class="fa-solid fa-trash"></i><span>清空字体库</span>
+              </button>
+            </div>
+          </section>
+        </div>
       </section>
 
     </div>

@@ -45,7 +45,7 @@ async function runTests() {
   await sleep(450);
   await step('初始面板与工具条', async () => {
     const tabs = [...document.querySelectorAll('.tlk-tab')].map((tab) => tab.dataset.tlkTab);
-    assert(tabs.join(',') === 'chat,beautify', `标签页异常：${tabs.join(',')}`);
+    assert(tabs.join(',') === 'chat,beautify,fonts', `标签页异常：${tabs.join(',')}`);
     assert(document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'chat', '默认应显示聊天页');
     assert(document.querySelector('#tlk-chat-count')?.textContent === '共 8 条', '消息计数不正确');
     assert(!document.querySelector('#tlk-fold-enabled'), '消息折叠设置应已移除');
@@ -79,25 +79,15 @@ async function runTests() {
     assert(document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'beautify', '美化页未激活');
 
     const cards = [...document.querySelectorAll('.tlk-pane[data-tlk-pane="beautify"] .tlk-card')];
-    assert(cards.length === 3, `美化分区数量应为 3，实际 ${cards.length}`);
+    assert(cards.length === 2, `美化分区数量应为 2，实际 ${cards.length}`);
     assert(cards.every((card) => !!card.dataset.tlkCollapsible), '美化各分区都应可折叠');
     assert(
       cards.map((card) => card.dataset.tlkCollapsible).join(',') ===
-        'beautify-fonts,beautify-reading,beautify-custom-css',
+        'beautify-reading,beautify-custom-css',
       '美化分区顺序异常',
     );
 
-    const fontCard = cards[0];
-    const fontToggle = fontCard.querySelector('.tlk-card-toggle');
-    const fontBody = fontCard.querySelector('.tlk-card-body');
-    assert(
-      fontCard.classList.contains('is-collapsed')
-        && fontBody.hidden === true
-        && fontToggle.getAttribute('aria-expanded') === 'false',
-      '字体管理默认应处于折叠状态',
-    );
-
-    const readingCard = cards[1];
+    const readingCard = cards[0];
     const readingToggle = readingCard.querySelector('.tlk-card-toggle');
     const readingBody = readingCard.querySelector('.tlk-card-body');
     assert(
@@ -117,25 +107,8 @@ async function runTests() {
       '世界书按钮竖排不应作为单独条目',
     );
     assert(!readingCard.textContent.includes('建议'), '阅读布局不应保留建议提示');
+    assert(!document.querySelector('.tlk-pane[data-tlk-pane="beautify"] #tlk-font-name'), '字体不应留在美化页');
     assert(!document.querySelector('#tlk-hide-main-scrollbar'), '右侧滚动条独立开关应已移除');
-
-    fontToggle.click();
-    assert(fontToggle.getAttribute('aria-expanded') === 'true' && fontBody.hidden === false, '点击后字体管理未展开');
-    assert(document.querySelector('#tlk-font-name')?.offsetParent !== null, '字体管理未显示在美化页');
-    assert(
-      readSavedSettings()['tavern-lite-kit']?.ui?.collapsedSections?.['beautify-fonts'] === false,
-      '字体管理展开状态未保存',
-    );
-    fontToggle.click();
-    assert(fontCard.classList.contains('is-collapsed') && fontBody.hidden === true, '再次点击后字体管理未收起');
-    fontToggle.click();
-    assert(fontBody.hidden === false, '字体管理重新展开失败');
-
-    const cssCard = cards[2];
-    const cssToggle = cssCard.querySelector('.tlk-card-toggle');
-    assert(cssCard.classList.contains('is-collapsed'), '自定义 CSS 默认应处于折叠状态');
-    cssToggle.click();
-    assert(cssCard.querySelector('.tlk-card-body').hidden === false, '自定义 CSS 未展开');
 
     readingToggle.click();
     assert(readingCard.classList.contains('is-collapsed') && readingBody.hidden === true, '阅读布局未收起');
@@ -146,6 +119,26 @@ async function runTests() {
     );
     readingToggle.click();
     assert(readingBody.hidden === false, '阅读布局重新展开失败');
+
+    const cssCard = cards[1];
+    const cssToggle = cssCard.querySelector('.tlk-card-toggle');
+    assert(cssCard.classList.contains('is-collapsed'), '自定义 CSS 默认应处于折叠状态');
+    cssToggle.click();
+    assert(cssCard.querySelector('.tlk-card-body').hidden === false, '自定义 CSS 未展开');
+
+    document.querySelector('.tlk-tab[data-tlk-tab="fonts"]').click();
+    assert(document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'fonts', '字体页未激活');
+    const fontPane = document.querySelector('.tlk-pane[data-tlk-pane="fonts"]');
+    assert(fontPane.querySelector('#tlk-font-name') && fontPane.querySelector('#tlk-font-list'), '字体页缺少添加或字体库面板');
+    const addCard = fontPane.querySelector('.tlk-font-add-card');
+    const libraryCard = fontPane.querySelector('.tlk-font-library-card');
+    assert(addCard && libraryCard, '应有添加字体与字体库两个面板');
+    const addRect = addCard.getBoundingClientRect();
+    const libRect = libraryCard.getBoundingClientRect();
+    assert(
+      Math.abs(addRect.top - libRect.top) <= 2 && libRect.left >= addRect.right - 1,
+      '添加字体与字体库应左右并排',
+    );
 
     document.querySelector('.tlk-tab[data-tlk-tab="chat"]').click();
   });
@@ -237,7 +230,7 @@ async function runTests() {
   });
 
   await step('字体添加、自动启用与应用、删除', async () => {
-    document.querySelector('.tlk-tab[data-tlk-tab="beautify"]').click();
+    document.querySelector('.tlk-tab[data-tlk-tab="fonts"]').click();
     const fontEnabled = document.querySelector('#tlk-font-enabled');
     const fontCss = document.querySelector('#tlk-font-css');
     assert(fontCss.rows === 3, '字体 CSS 输入框应为 3 行');
@@ -285,6 +278,16 @@ async function runTests() {
     await waitFor(() => !document.querySelector('#tlk-font-style'), 2000, '删除字体后样式标签移除');
     assert(document.querySelectorAll('.tlk-font-item').length === 0, '删除后字体列表应为空');
     assert(document.querySelector('#tlk-font-current-name').textContent === '未选择', '删除后当前字体应为未选择');
+
+    document.querySelector('#tlk-font-name').value = 'PersistFont';
+    fontCss.value = '@font-face { font-family: "PersistFont"; src: local("Arial"); }';
+    document.querySelector('#tlk-font-add').click();
+    await waitFor(
+      () => document.querySelector('#tlk-font-current-name')?.textContent === 'PersistFont'
+        && !!document.querySelector('#tlk-font-style'),
+      3000,
+      '留下用于刷新验证的字体',
+    );
   });
 
   await step('美化开关、手动数值与自定义 CSS', async () => {
@@ -436,7 +439,7 @@ async function runTests() {
       '世界书按钮竖排开关应位于阅读布局卡片中',
     );
     assert(
-      document.querySelectorAll('.tlk-pane[data-tlk-pane="beautify"] .tlk-card').length === 3,
+      document.querySelectorAll('.tlk-pane[data-tlk-pane="beautify"] .tlk-card').length === 2,
       '世界书按钮竖排不应再占用独立卡片',
     );
     toggle.click();
