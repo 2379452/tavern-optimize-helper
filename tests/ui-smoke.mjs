@@ -281,11 +281,16 @@ async function main() {
     // 1. 手动模式：先截一张干净的设置面板图
     await cdp.navigate(`${baseUrl}/?manual=1`);
     await cdp.waitFor(
-      '!!document.getElementById("tlk-settings") && document.querySelectorAll(".mes .tlk-fold-open").length === 4',
+      '!!document.getElementById("tlk-settings")',
       8000,
-      '手动模式面板与折叠按钮',
+      '手动模式面板',
     );
+    await new Promise((resolve) => setTimeout(resolve, 450));
     await cdp.screenshot(path.join(SHOTS_DIR, 'ui-desktop.png'));
+    await cdp.evaluate(`document.querySelector('.tlk-tab[data-tlk-tab="beautify"]').click()`);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await cdp.screenshot(path.join(SHOTS_DIR, 'ui-beautify.png'));
+    await cdp.evaluate(`document.querySelector('.tlk-tab[data-tlk-tab="chat"]').click()`);
 
     // 2. 自动测试
     await cdp.navigate(`${baseUrl}/?autorun=1`);
@@ -299,28 +304,81 @@ async function main() {
       console.log(`PASS  ${stepName}`);
     }
 
-    // 3. 刷新后验证折叠状态持久化
+    // 3. 刷新后验证设置持久化与消息折叠功能移除
     await cdp.navigate(`${baseUrl}/?manual=1`);
-    await cdp.waitFor(
-      '!!document.querySelector(".tlk-fold-bar[data-tlk-mesid=\\"1\\"]")',
-      8000,
-      '刷新后恢复折叠栏',
-    );
-    const persisted = await cdp.evaluate(`(() => {
-      const bar = document.querySelector('.tlk-fold-bar[data-tlk-mesid="1"]');
-      const mes = document.querySelector('.mes[mesid="1"]');
+    await cdp.waitFor('!!document.getElementById("tlk-settings")', 8000, '刷新后设置面板');
+    const removed = await cdp.evaluate(`(() => {
+      const saved = JSON.parse(localStorage.getItem('tlk_mock_extension_settings') || '{}');
+      const chatSettings = saved['tavern-lite-kit']?.chat || {};
       return {
-        title: bar?.querySelector('.tlk-fold-title')?.textContent || '',
-        hidden: mes?.style.display === 'none',
+        foldSetting: 'fold' in chatSettings || 'folds' in chatSettings,
+        foldElements: !!document.querySelector('.tlk-fold-open, .tlk-fold-bar'),
+        foldToggle: !!document.querySelector('#tlk-fold-enabled'),
       };
     })()`);
-    if (persisted.title !== '测试标题' || !persisted.hidden) {
-      throw new Error(`刷新后折叠状态未恢复：${JSON.stringify(persisted)}`);
+    if (removed.foldSetting || removed.foldElements || removed.foldToggle) {
+      throw new Error(`消息折叠功能未彻底移除：${JSON.stringify(removed)}`);
     }
-    console.log('PASS  刷新后折叠状态与标题持久化');
+    console.log('PASS  刷新后消息折叠功能与设置已移除');
+    const collapsed = await cdp.evaluate(`(() => {
+      const card = document.querySelector('[data-tlk-collapsible="beautify-fonts"]');
+      return {
+        collapsed: card?.classList.contains('is-collapsed'),
+        expanded: card?.querySelector('.tlk-card-toggle')?.getAttribute('aria-expanded'),
+        bodyHidden: card?.querySelector('.tlk-card-body')?.hidden,
+      };
+    })()`);
+    if (collapsed.collapsed || collapsed.expanded !== 'true' || collapsed.bodyHidden !== false) {
+      throw new Error(`刷新后美化分区折叠状态未恢复：${JSON.stringify(collapsed)}`);
+    }
+    console.log('PASS  刷新后美化分区折叠状态持久化');
+    const autoJump = await cdp.evaluate(`(() => ({
+      enabled: document.querySelector('#tlk-auto-jump-enabled')?.checked === true,
+      latestButton: !!document.querySelector('#tlk-scroll-latest'),
+    }))()`);
+    if (!autoJump.enabled || !autoJump.latestButton) {
+      throw new Error(`刷新后自动跳转未生效：${JSON.stringify(autoJump)}`);
+    }
+    console.log('PASS  刷新后自动跳转设置与最新按钮仍生效');
     await cdp.screenshot(path.join(SHOTS_DIR, 'ui-desktop-after-reload.png'));
 
-    // 4. 手机宽度检查
+    // 4. 旧版设置迁移：右侧滚动条并入隐藏滚动条，消息折叠设置清理
+    await cdp.evaluate(`(() => {
+      localStorage.setItem('tlk_mock_extension_settings', JSON.stringify({
+        'tavern-lite-kit': {
+          chat: {
+            fold: { enabled: true, allowUser: true, allowAI: true },
+            folds: { 'mock.png': { 'mock-chat': { 1: { title: '旧折叠', collapsed: true } } } },
+          },
+          beautify: { hideMainScrollbar: true, hideScrollbar: false },
+        },
+      }));
+    })()`);
+    await cdp.navigate(`${baseUrl}/?manual=1`);
+    await cdp.waitFor('!!document.getElementById("tlk-settings")', 8000, '迁移后设置面板');
+    const migration = await cdp.evaluate(`(() => {
+      const saved = JSON.parse(localStorage.getItem('tlk_mock_extension_settings') || '{}')['tavern-lite-kit'] || {};
+      return {
+        hideMainScrollbar: 'hideMainScrollbar' in (saved.beautify || {}),
+        hideScrollbar: saved.beautify?.hideScrollbar === true,
+        mainHiddenClass: document.body.classList.contains('tlk-hide-scrollbar')
+          && document.documentElement.classList.contains('tlk-hide-scrollbar'),
+        foldSetting: 'fold' in (saved.chat || {}) || 'folds' in (saved.chat || {}),
+        foldDom: !!document.querySelector('.tlk-fold-open, .tlk-fold-bar, #tlk-fold-enabled'),
+      };
+    })()`);
+    if (
+      migration.hideMainScrollbar
+      || !migration.hideScrollbar
+      || !migration.mainHiddenClass
+      || migration.foldSetting
+      || migration.foldDom
+    ) {
+      throw new Error(`旧版设置迁移失败：${JSON.stringify(migration)}`);
+    }
+    console.log('PASS  旧版设置自动迁移');
+
+    // 5. 手机宽度检查
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 390,
       height: 844,

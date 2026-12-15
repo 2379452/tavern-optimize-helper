@@ -4,15 +4,13 @@
  */
 
 export const EXT_ID = 'tavern-lite-kit';
-export const VERSION = '1.0.0';
+export const VERSION = '1.2.1';
 
 export function createDefaultSettings() {
   return {
     chat: {
-      fold: {
+      autoJump: {
         enabled: true,
-        allowUser: true,
-        allowAI: true,
       },
       nav: {
         enabled: true,
@@ -22,8 +20,6 @@ export function createDefaultSettings() {
       hide: {
         enabled: true,
       },
-      // { [avatarKey]: { [chatId]: { [mesId]: { title, collapsed } } } }
-      folds: {},
     },
     fonts: {
       enabled: true,
@@ -40,12 +36,18 @@ export function createDefaultSettings() {
       hideNames: false,
       hideCopyButton: false,
       hideScrollbar: false,
-      hideMainScrollbar: false,
       wiButtonVertical: false,
       chatFontIndependent: false,
       chatFontScale: 1,
       customCssEnabled: false,
       customCss: '',
+    },
+    ui: {
+      collapsedSections: {
+        'beautify-fonts': true,
+        'beautify-reading': false,
+        'beautify-custom-css': true,
+      },
     },
   };
 }
@@ -67,6 +69,41 @@ export function mergeDefaults(target, defaults) {
     }
   }
   return target;
+}
+
+/**
+ * 迁移旧版本设置：
+ * - v1.0 的“移除界面右侧滚动条”并入“隐藏滚动条”；
+ * - 移除已下线消息折叠功能留下的设置与折叠记录。
+ * @param {Record<string, any>} settings
+ * @returns {boolean} 是否发生了迁移
+ */
+export function migrateLegacySettings(settings) {
+  if (!isPlainObject(settings)) return false;
+  let changed = false;
+
+  const beautify = settings.beautify;
+  if (isPlainObject(beautify) && Object.prototype.hasOwnProperty.call(beautify, 'hideMainScrollbar')) {
+    if (beautify.hideMainScrollbar === true) {
+      beautify.hideScrollbar = true;
+    }
+    delete beautify.hideMainScrollbar;
+    changed = true;
+  }
+
+  const chat = settings.chat;
+  if (isPlainObject(chat)) {
+    if (Object.prototype.hasOwnProperty.call(chat, 'fold')) {
+      delete chat.fold;
+      changed = true;
+    }
+    if (Object.prototype.hasOwnProperty.call(chat, 'folds')) {
+      delete chat.folds;
+      changed = true;
+    }
+  }
+
+  return changed;
 }
 
 export function escapeHtml(value) {
@@ -137,96 +174,6 @@ export function messageToPlainText(value) {
   }
 
   return html.replace(/\s+/g, ' ').trim();
-}
-
-/** 轻量字符串哈希（djb2），只用于给消息做删除/插入后的稳定指纹。 */
-export function hashString(value) {
-  const text = String(value ?? '');
-  let hash = 5381;
-  for (let index = 0; index < text.length; index++) {
-    hash = ((hash << 5) + hash + text.charCodeAt(index)) >>> 0;
-  }
-  return hash.toString(36);
-}
-
-/**
- * 消息指纹：当消息被删除、前面的楼层号变化时，折叠记录还能找回原消息。
- * 注意：消息正文改了以后指纹会变，对应折叠记录会被当成失效。
- */
-export function messageFingerprint(message) {
-  if (!message || typeof message !== 'object') return '';
-  const content = String(message.mes ?? message.text ?? '');
-  return [
-    message.is_user ? 'u' : 'a',
-    String(message.send_date ?? ''),
-    hashString(content),
-  ].join('|');
-}
-
-/**
- * 用消息指纹重新对齐折叠记录和当前聊天楼层号。
- * 返回新对象（changed 为 true 时）或原对象；不会修改传入的 folds。
- * @param {Record<string, any>} folds
- * @param {Array<Record<string, any>>} chat
- * @returns {{ folds: Record<string, any>, changed: boolean }}
- */
-export function reconcileFoldsWithChat(folds, chat) {
-  const entries = Object.entries(folds || {});
-  if (entries.length === 0) return { folds: folds || {}, changed: false };
-
-  const messages = Array.isArray(chat) ? chat : [];
-  const next = {};
-  const claimed = new Set();
-  let changed = false;
-
-  for (const [oldId, state] of entries) {
-    if (!state || typeof state !== 'object') {
-      changed = true;
-      continue;
-    }
-    const oldIndex = Number(oldId);
-    const fingerprint = typeof state.fingerprint === 'string' ? state.fingerprint : '';
-
-    if (!fingerprint) {
-      if (Number.isInteger(oldIndex) && oldIndex >= 0 && oldIndex < messages.length && !claimed.has(oldIndex)) {
-        next[oldIndex] = state;
-        claimed.add(oldIndex);
-      } else {
-        changed = true;
-      }
-      continue;
-    }
-
-    const sameIndexMessage = messages[oldIndex];
-    if (
-      sameIndexMessage
-      && !claimed.has(oldIndex)
-      && messageFingerprint(sameIndexMessage) === fingerprint
-    ) {
-      next[oldIndex] = state;
-      claimed.add(oldIndex);
-      continue;
-    }
-
-    let foundIndex = -1;
-    for (let index = 0; index < messages.length; index++) {
-      if (claimed.has(index)) continue;
-      if (messageFingerprint(messages[index]) === fingerprint) {
-        foundIndex = index;
-        break;
-      }
-    }
-
-    if (foundIndex >= 0) {
-      next[foundIndex] = state;
-      claimed.add(foundIndex);
-      changed = true;
-    } else {
-      changed = true;
-    }
-  }
-
-  return { folds: changed ? next : folds, changed };
 }
 
 /**

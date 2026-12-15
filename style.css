@@ -64,10 +64,11 @@
 
 #tlk-settings .tlk-card {
   border: 1px solid var(--tlk-border);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 10px 12px;
   margin-bottom: 10px;
-  background: var(--tlk-soft-bg);
+  background: linear-gradient(180deg, var(--tlk-soft-bg), rgba(127, 127, 127, 0.04));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 #tlk-settings h4 {
@@ -88,6 +89,115 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 6px;
+}
+
+#tlk-settings .tlk-card-collapsible > .tlk-card-head {
+  margin-bottom: 0;
+}
+
+#tlk-settings .tlk-card-body {
+  padding-top: 8px;
+}
+
+#tlk-settings .tlk-card-body[hidden] {
+  display: none !important;
+}
+
+#tlk-settings .tlk-card-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: -3px -4px -3px -2px;
+  padding: 3px 4px 3px 2px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.98em;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+#tlk-settings .tlk-card-toggle:hover {
+  background: var(--tlk-soft-bg-strong);
+}
+
+#tlk-settings .tlk-card-toggle:focus-visible {
+  outline: 2px solid var(--tlk-accent);
+  outline-offset: 1px;
+}
+
+#tlk-settings .tlk-card-chevron {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 0 1px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.6;
+  transform: rotate(-45deg);
+  transform-origin: center;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+#tlk-settings .tlk-card-toggle:hover .tlk-card-chevron {
+  opacity: 1;
+}
+
+#tlk-settings .tlk-card-toggle[aria-expanded="true"] .tlk-card-chevron {
+  transform: rotate(45deg);
+}
+
+#tlk-settings .tlk-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+#tlk-settings .tlk-card-title > i {
+  color: var(--tlk-accent);
+}
+
+#tlk-settings .tlk-subsection + .tlk-subsection {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--tlk-border);
+}
+
+#tlk-settings .tlk-subhead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+}
+
+#tlk-settings .tlk-subhead i {
+  color: var(--tlk-accent);
+}
+
+#tlk-settings .tlk-note {
+  margin: 10px 0 0;
+  padding: 7px 9px;
+  border-left: 2px solid var(--tlk-accent);
+  border-radius: 0 6px 6px 0;
+  background: var(--tlk-soft-bg);
+  opacity: 0.85;
+}
+
+#tlk-settings input[type="checkbox"] {
+  accent-color: var(--tlk-accent);
 }
 
 #tlk-settings .tlk-hint {
@@ -130,9 +240,14 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.85em;
+  padding: 2px 7px;
+  border: 1px solid var(--tlk-border);
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.06);
+  font-size: 0.8em;
   white-space: nowrap;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 #tlk-settings .tlk-form {
@@ -276,7 +391,7 @@
   padding: 8px 10px;
   border: 1px solid var(--tlk-border);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--tlk-soft-bg);
 }
 
 #tlk-settings .tlk-font-item.is-current {
@@ -544,74 +659,6 @@
   padding: 0 1px;
 }
 
-/* 折叠栏 */
-.tlk-fold-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 8px;
-  padding: 6px 9px;
-  box-sizing: border-box;
-  border: 1px dashed var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.45));
-  border-radius: 8px;
-  background: rgba(127, 127, 127, 0.08);
-  color: var(--SmartThemeBodyColor, inherit);
-  font-size: 0.9em;
-}
-
-.tlk-fold-bar.tlk-fold-expanded {
-  background: rgba(127, 127, 127, 0.12);
-}
-
-.tlk-fold-toggle,
-.tlk-fold-edit,
-.tlk-fold-delete {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.75;
-  flex-shrink: 0;
-}
-
-.tlk-fold-toggle:hover,
-.tlk-fold-edit:hover,
-.tlk-fold-delete:hover {
-  opacity: 1;
-  background: rgba(127, 127, 127, 0.18);
-}
-
-.tlk-fold-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-
-.tlk-fold-title.tlk-fold-title-empty {
-  font-weight: 400;
-  font-style: italic;
-  opacity: 0.62;
-}
-
-.tlk-fold-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
 #chat .mes.tlk-jump-flash {
   animation: tlk-jump-flash 1.4s ease-out;
 }
@@ -847,19 +894,19 @@ body.tlk-hide-scrollbar * {
   -ms-overflow-style: none !important;
 }
 
-/* 去掉页面/主聊天容器最右侧的滚动条；内部抽屉、列表的滚动条不受影响。 */
-html.tlk-hide-main-scrollbar,
-html.tlk-hide-main-scrollbar body,
-html.tlk-hide-main-scrollbar #sheld,
-html.tlk-hide-main-scrollbar #chat {
+/* “隐藏滚动条”同时覆盖页面最右侧和 #sheld / #chat 的主滚动条。 */
+html.tlk-hide-scrollbar,
+html.tlk-hide-scrollbar body,
+html.tlk-hide-scrollbar #sheld,
+html.tlk-hide-scrollbar #chat {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
 
-html.tlk-hide-main-scrollbar::-webkit-scrollbar,
-html.tlk-hide-main-scrollbar body::-webkit-scrollbar,
-html.tlk-hide-main-scrollbar #sheld::-webkit-scrollbar,
-html.tlk-hide-main-scrollbar #chat::-webkit-scrollbar {
+html.tlk-hide-scrollbar::-webkit-scrollbar,
+html.tlk-hide-scrollbar body::-webkit-scrollbar,
+html.tlk-hide-scrollbar #sheld::-webkit-scrollbar,
+html.tlk-hide-scrollbar #chat::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;

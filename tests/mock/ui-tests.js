@@ -35,30 +35,161 @@ async function runTests() {
     8000,
     '设置面板和聊天工具条出现',
   );
-  await waitFor(
-    () => document.querySelectorAll('.mes .tlk-fold-open').length === 4,
-    5000,
-    '四条消息都注入折叠按钮',
-  );
+  await sleep(450);
   await step('初始面板与工具条', async () => {
     const tabs = [...document.querySelectorAll('.tlk-tab')].map((tab) => tab.dataset.tlkTab);
     assert(tabs.join(',') === 'chat,beautify', `标签页异常：${tabs.join(',')}`);
     assert(document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'chat', '默认应显示聊天页');
-    assert(document.querySelector('#tlk-chat-count')?.textContent === '共 4 条', '消息计数不正确');
-    assert(document.querySelectorAll('.mes .tlk-fold-open').length === 4, '折叠按钮数量不正确');
-    assert(document.querySelector('#tlk-fold-enabled')?.checked === true, '折叠默认应启用');
+    assert(document.querySelector('#tlk-chat-count')?.textContent === '共 8 条', '消息计数不正确');
+    assert(!document.querySelector('#tlk-fold-enabled'), '消息折叠设置应已移除');
+    assert(!document.querySelector('.tlk-fold-open, .tlk-fold-bar'), '不应再注入消息折叠按钮或折叠栏');
+    assert(
+      document.querySelectorAll('.tlk-pane[data-tlk-pane="chat"] .tlk-card').length === 3,
+      '聊天页应有搜索与跳转、楼层隐藏、自动跳转三个分区',
+    );
+    assert(document.querySelector('#tlk-auto-jump-enabled')?.checked === true, '自动跳转默认应启用');
     assert(document.querySelector('#tlk-font-enabled')?.checked === true, '字体默认应启用');
     const toolbar = document.querySelector('#tlk-chat-toolbar');
     assert(toolbar?.parentElement?.id === 'form_sheld', '工具条应放在 #form_sheld 中');
     assert(!document.querySelector('#qr--bar #tlk-chat-toolbar'), '工具条不应进入 #qr--bar');
     assert(document.querySelector('.tlk-tab[data-tlk-tab="chat"]')?.classList.contains('tlk-active'), '聊天标签未激活');
+
+    const chatEl = document.querySelector('#chat');
+    const messages = [...chatEl.querySelectorAll('.mes[mesid]')];
+    const secondLast = messages[messages.length - 2];
+    const chatRect = chatEl.getBoundingClientRect();
+    const targetRect = secondLast.getBoundingClientRect();
+    assert(chatEl.scrollHeight > chatEl.clientHeight, '模拟聊天区应可滚动，才能验证初次加载位置');
+    assert(
+      Math.abs(targetRect.bottom - chatRect.bottom) <= 2,
+      `初次加载应停在倒数第二条消息底部，偏差：${targetRect.bottom - chatRect.bottom}`,
+    );
   });
 
-  await step('切换标签页', async () => {
+  await step('切换标签页与美化分区折叠', async () => {
     document.querySelector('.tlk-tab[data-tlk-tab="beautify"]').click();
     assert(document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'beautify', '美化页未激活');
+
+    const cards = [...document.querySelectorAll('.tlk-pane[data-tlk-pane="beautify"] .tlk-card')];
+    assert(cards.length === 3, `美化分区数量应为 3，实际 ${cards.length}`);
+    assert(cards.every((card) => !!card.dataset.tlkCollapsible), '美化各分区都应可折叠');
+    assert(
+      cards.map((card) => card.dataset.tlkCollapsible).join(',') ===
+        'beautify-fonts,beautify-reading,beautify-custom-css',
+      '美化分区顺序异常',
+    );
+
+    const fontCard = cards[0];
+    const fontToggle = fontCard.querySelector('.tlk-card-toggle');
+    const fontBody = fontCard.querySelector('.tlk-card-body');
+    assert(
+      fontCard.classList.contains('is-collapsed')
+        && fontBody.hidden === true
+        && fontToggle.getAttribute('aria-expanded') === 'false',
+      '字体管理默认应处于折叠状态',
+    );
+
+    const readingCard = cards[1];
+    const readingToggle = readingCard.querySelector('.tlk-card-toggle');
+    const readingBody = readingCard.querySelector('.tlk-card-body');
+    assert(
+      !readingCard.classList.contains('is-collapsed')
+        && readingBody.hidden === false
+        && readingToggle.getAttribute('aria-expanded') === 'true',
+      '阅读布局默认应展开',
+    );
+    assert(readingCard.querySelector('#tlk-wi-button-vertical'), '世界书按钮竖排应在阅读布局中');
+    assert(!document.querySelector('#tlk-hide-main-scrollbar'), '右侧滚动条独立开关应已移除');
+
+    fontToggle.click();
+    assert(fontToggle.getAttribute('aria-expanded') === 'true' && fontBody.hidden === false, '点击后字体管理未展开');
     assert(document.querySelector('#tlk-font-name')?.offsetParent !== null, '字体管理未显示在美化页');
+    assert(
+      readSavedSettings()['tavern-lite-kit']?.ui?.collapsedSections?.['beautify-fonts'] === false,
+      '字体管理展开状态未保存',
+    );
+    fontToggle.click();
+    assert(fontCard.classList.contains('is-collapsed') && fontBody.hidden === true, '再次点击后字体管理未收起');
+    fontToggle.click();
+    assert(fontBody.hidden === false, '字体管理重新展开失败');
+
+    const cssCard = cards[2];
+    const cssToggle = cssCard.querySelector('.tlk-card-toggle');
+    assert(cssCard.classList.contains('is-collapsed'), '自定义 CSS 默认应处于折叠状态');
+    cssToggle.click();
+    assert(cssCard.querySelector('.tlk-card-body').hidden === false, '自定义 CSS 未展开');
+
+    readingToggle.click();
+    assert(readingCard.classList.contains('is-collapsed') && readingBody.hidden === true, '阅读布局未收起');
+    assert(readingToggle.getAttribute('aria-expanded') === 'false', '阅读布局 aria-expanded 未更新');
+    assert(
+      readSavedSettings()['tavern-lite-kit']?.ui?.collapsedSections?.['beautify-reading'] === true,
+      '阅读布局收起状态未保存',
+    );
+    readingToggle.click();
+    assert(readingBody.hidden === false, '阅读布局重新展开失败');
+
     document.querySelector('.tlk-tab[data-tlk-tab="chat"]').click();
+  });
+
+  await step('自动跳转与最新按钮', async () => {
+    const eventApi = await import('/script.js');
+    const chatEl = document.querySelector('#chat');
+    const autoJump = document.querySelector('#tlk-auto-jump-enabled');
+    const atBottom = () => chatEl.scrollHeight - chatEl.clientHeight - chatEl.scrollTop <= 2;
+
+    assert(autoJump?.checked === true, '自动跳转默认应启用');
+    assert(document.querySelector('#tlk-scroll-latest'), '聊天工具条应有最新按钮');
+
+    chatEl.style.maxHeight = '120px';
+    chatEl.scrollTop = 0;
+    assert(chatEl.scrollHeight > chatEl.clientHeight, '测试前聊天区应可滚动');
+    document.querySelector('#tlk-scroll-latest').click();
+    assert(atBottom(), '点击最新按钮后应滚动到底部');
+
+    chatEl.scrollTop = 0;
+    eventApi.eventSource.emit(eventApi.event_types.USER_MESSAGE_RENDERED, 0);
+    await waitFor(atBottom, 1500, '用户消息渲染后自动滚动到底部');
+
+    chatEl.scrollTop = 0;
+    eventApi.eventSource.emit(eventApi.event_types.CHAT_CHANGED);
+    await waitFor(
+      () => {
+        const messages = [...chatEl.querySelectorAll('.mes[mesid]')];
+        const secondLast = messages[messages.length - 2];
+        return Math.abs(
+          secondLast.getBoundingClientRect().bottom - chatEl.getBoundingClientRect().bottom,
+        ) <= 2;
+      },
+      2000,
+      '首次交互前的加载期聊天事件停在倒数第二条消息底部',
+    );
+
+    chatEl.scrollTop = 0;
+    document.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    eventApi.eventSource.emit(eventApi.event_types.CHAT_CHANGED);
+    await waitFor(atBottom, 2000, '切换聊天后自动滚动到底部');
+
+    autoJump.click();
+    assert(autoJump.checked === false, '自动跳转开关未关闭');
+    assert(!document.querySelector('#tlk-scroll-latest'), '关闭自动跳转后最新按钮应隐藏');
+    assert(
+      readSavedSettings()['tavern-lite-kit']?.chat?.autoJump?.enabled === false,
+      '关闭自动跳转未保存',
+    );
+    chatEl.scrollTop = 0;
+    eventApi.eventSource.emit(eventApi.event_types.USER_MESSAGE_RENDERED, 0);
+    await sleep(220);
+    assert(chatEl.scrollTop === 0, '关闭自动跳转后不应自动滚动');
+
+    autoJump.click();
+    assert(autoJump.checked === true, '自动跳转开关未重新打开');
+    await waitFor(() => !!document.querySelector('#tlk-scroll-latest'), 2000, '重新启用后出现最新按钮');
+    assert(
+      readSavedSettings()['tavern-lite-kit']?.chat?.autoJump?.enabled === true,
+      '重新启用自动跳转未保存',
+    );
+    chatEl.style.maxHeight = '';
   });
 
   await step('聊天搜索与跳转', async () => {
@@ -80,32 +211,6 @@ async function runTests() {
     document.querySelector('#tlk-chat-jump-go').click();
     await sleep(80);
     assert(document.querySelector('.mes[mesid="3"]').classList.contains('tlk-jump-flash'), '跳转按钮应定位消息');
-  });
-
-  await step('消息折叠、标题、展开与删除', async () => {
-    window.prompt = () => '测试标题';
-    document.querySelector('.mes[mesid="1"] .tlk-fold-open').click();
-    await waitFor(
-      () => !!document.querySelector('.tlk-fold-bar[data-tlk-mesid="1"]'),
-      2000,
-      '折叠栏出现',
-    );
-    const bar = document.querySelector('.tlk-fold-bar[data-tlk-mesid="1"]');
-    assert(document.querySelector('.mes[mesid="1"]').style.display === 'none', '折叠后消息应隐藏');
-    bar.querySelector('.tlk-fold-edit').click();
-    await sleep(50);
-    assert(bar.querySelector('.tlk-fold-title').textContent === '测试标题', '折叠标题未更新');
-    const savedAfterFold = readSavedSettings();
-    const savedFold = savedAfterFold['tavern-lite-kit']?.chat?.folds?.['mock.png']?.['mock-chat']?.['1'];
-    assert(savedFold?.title === '测试标题', '折叠标题未保存到扩展设置');
-    assert(savedFold?.collapsed === true, '折叠状态未保存');
-
-    bar.querySelector('.tlk-fold-toggle').click();
-    await sleep(30);
-    assert(document.querySelector('.mes[mesid="1"]').style.display !== 'none', '展开后消息应可见');
-    bar.querySelector('.tlk-fold-toggle').click();
-    await sleep(30);
-    assert(document.querySelector('.mes[mesid="1"]').style.display === 'none', '再次折叠后消息应隐藏');
   });
 
   await step('字体添加与应用、删除', async () => {
@@ -172,11 +277,14 @@ async function runTests() {
     hideNames.click();
     assert(document.body.classList.contains('tlk-hide-names'), '隐藏名字 class 未加上');
 
-    const hideMainScrollbar = document.querySelector('#tlk-hide-main-scrollbar');
-    hideMainScrollbar.click();
+    const hideScrollbar = document.querySelector('#tlk-hide-scrollbar');
+    assert(hideScrollbar, '未找到隐藏滚动条开关');
+    assert(!document.querySelector('#tlk-hide-main-scrollbar'), '右侧滚动条独立开关应已移除');
+    hideScrollbar.click();
+    assert(document.body.classList.contains('tlk-hide-scrollbar'), '隐藏滚动条 class 未加到 body');
     assert(
-      document.documentElement.classList.contains('tlk-hide-main-scrollbar'),
-      '移除界面右侧滚动条 class 未加上',
+      document.documentElement.classList.contains('tlk-hide-scrollbar'),
+      '隐藏滚动条 class 未加到 html',
     );
     assert(
       getComputedStyle(document.documentElement).scrollbarWidth === 'none',
@@ -186,10 +294,15 @@ async function runTests() {
       getComputedStyle(document.querySelector('#chat')).scrollbarWidth === 'none',
       '聊天区右侧滚动条未被 CSS 隐藏',
     );
-    hideMainScrollbar.click();
     assert(
-      !document.documentElement.classList.contains('tlk-hide-main-scrollbar'),
-      '移除界面右侧滚动条 class 未移除',
+      readSavedSettings()['tavern-lite-kit']?.beautify?.hideScrollbar === true,
+      '隐藏滚动条设置未保存',
+    );
+    hideScrollbar.click();
+    assert(!document.body.classList.contains('tlk-hide-scrollbar'), '隐藏滚动条 body class 未移除');
+    assert(
+      !document.documentElement.classList.contains('tlk-hide-scrollbar'),
+      '隐藏滚动条 html class 未移除',
     );
 
     const fontIndependent = document.querySelector('#tlk-chat-font-enabled');
@@ -268,6 +381,14 @@ async function runTests() {
 
     const toggle = document.querySelector('#tlk-wi-button-vertical');
     assert(toggle, '未找到世界书按钮竖排开关');
+    assert(
+      toggle.closest('[data-tlk-collapsible="beautify-reading"]'),
+      '世界书按钮竖排开关应位于阅读布局卡片中',
+    );
+    assert(
+      document.querySelectorAll('.tlk-pane[data-tlk-pane="beautify"] .tlk-card').length === 3,
+      '世界书按钮竖排不应再占用独立卡片',
+    );
     toggle.click();
     assert(document.body.classList.contains('tlk-wi-button-vertical'), '世界书按钮竖排 class 未加上');
     assert(readSavedSettings()['tavern-lite-kit']?.beautify?.wiButtonVertical === true, '世界书按钮竖排设置未保存');
@@ -321,25 +442,7 @@ async function runTests() {
     assert(textarea.value === '/unhide 2', `点击隐藏段后应填入 /unhide 2，实际：${textarea.value}`);
   });
 
-  await step('折叠功能关闭后清理、重新打开后恢复', async () => {
-    const enabled = document.querySelector('#tlk-fold-enabled');
-    enabled.click();
-    await sleep(30);
-    assert(document.querySelectorAll('.tlk-fold-bar').length === 0, '关闭折叠后折叠栏应清理');
-    assert(document.querySelectorAll('.mes .tlk-fold-open').length === 0, '关闭折叠后按钮应清理');
-
-    enabled.click();
-    await waitFor(
-      () => !!document.querySelector('.tlk-fold-bar[data-tlk-mesid="1"]'),
-      3000,
-      '重新启用后恢复折叠栏',
-    );
-    const restored = document.querySelector('.tlk-fold-bar[data-tlk-mesid="1"]');
-    assert(restored.querySelector('.tlk-fold-title').textContent === '测试标题', '恢复后的折叠标题不正确');
-    assert(document.querySelector('.mes[mesid="1"]').style.display === 'none', '恢复后的折叠状态不正确');
-  });
-
-  await step('删除前方楼层后折叠记录重排', async () => {
+  await step('删除楼层后工具条计数更新', async () => {
     const eventApi = await import('/script.js');
     const chat = window.__ST_CONTEXT__.chat;
     chat.splice(0, 1);
@@ -352,30 +455,25 @@ async function runTests() {
     eventApi.eventSource.emit(eventApi.event_types.MESSAGE_DELETED, 0);
 
     await waitFor(
-      () => !!document.querySelector('.tlk-fold-bar[data-tlk-mesid="0"]'),
+      () => document.querySelector('#tlk-chat-count')?.textContent === '共 7 条',
       3000,
-      '删除前方楼层后折叠栏移到新楼层号',
+      '删除后消息计数更新',
     );
-    const bar = document.querySelector('.tlk-fold-bar[data-tlk-mesid="0"]');
-    assert(bar.querySelector('.tlk-fold-title').textContent === '测试标题', '重排后折叠标题不正确');
-    assert(document.querySelector('.mes[mesid="0"]').style.display === 'none', '重排后消息应保持折叠');
-    assert(document.querySelector('#tlk-chat-count')?.textContent === '共 3 条', '删除后消息计数应更新');
+    assert(!document.querySelector('.tlk-fold-bar, .tlk-fold-open'), '删除楼层后仍不应出现消息折叠元素');
   });
 
-  await step('收尾：回到聊天页并留下可验证的折叠状态', async () => {
+  await step('收尾：回到聊天页', async () => {
     document.querySelector('.tlk-tab[data-tlk-tab="chat"]').click();
     assert(
-      !!document.querySelector('.tlk-fold-bar[data-tlk-mesid="0"]'),
-      '收尾时折叠栏应仍然存在',
+      document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'chat',
+      '收尾时聊天页未激活',
     );
   });
 
-  const savedFolds = readSavedSettings()['tavern-lite-kit']?.chat?.folds?.['mock.png']?.['mock-chat'] || {};
   return {
     ok: true,
     steps,
     count: document.querySelector('#tlk-chat-count')?.textContent || '',
-    savedFold: Object.values(savedFolds)[0] || null,
   };
 }
 

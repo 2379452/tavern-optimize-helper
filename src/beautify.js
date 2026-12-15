@@ -41,7 +41,7 @@ function applyBodyClasses() {
   body.classList.toggle('tlk-hide-names', !!beautify.hideNames);
   body.classList.toggle('tlk-hide-copy-button', !!beautify.hideCopyButton);
   body.classList.toggle('tlk-hide-scrollbar', !!beautify.hideScrollbar);
-  document.documentElement.classList.toggle('tlk-hide-main-scrollbar', !!beautify.hideMainScrollbar);
+  document.documentElement.classList.toggle('tlk-hide-scrollbar', !!beautify.hideScrollbar);
   body.classList.toggle('tlk-wi-button-vertical', !!beautify.wiButtonVertical);
   body.classList.toggle('tlk-chat-font-independent', !!beautify.chatFontIndependent);
 
@@ -233,7 +233,6 @@ function refreshBeautifyUi() {
   setChecked('tlk-hide-names', 'hideNames');
   setChecked('tlk-hide-copy', 'hideCopyButton');
   setChecked('tlk-hide-scrollbar', 'hideScrollbar');
-  setChecked('tlk-hide-main-scrollbar', 'hideMainScrollbar');
   setChecked('tlk-wi-button-vertical', 'wiButtonVertical');
   setChecked('tlk-chat-font-enabled', 'chatFontIndependent');
   setChecked('tlk-css-enabled', 'customCssEnabled');
@@ -267,7 +266,6 @@ export function bindBeautifyUi(root) {
   bindCheckbox(root, 'tlk-hide-names', 'hideNames');
   bindCheckbox(root, 'tlk-hide-copy', 'hideCopyButton');
   bindCheckbox(root, 'tlk-hide-scrollbar', 'hideScrollbar');
-  bindCheckbox(root, 'tlk-hide-main-scrollbar', 'hideMainScrollbar');
   bindCheckbox(root, 'tlk-wi-button-vertical', 'wiButtonVertical', applyWiButtonLayout);
   bindCheckbox(root, 'tlk-chat-font-enabled', 'chatFontIndependent');
 

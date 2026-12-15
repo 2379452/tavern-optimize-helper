@@ -10,8 +10,6 @@ import {
   buildSearchResults,
   debounce,
   formatHideSegment,
-  messageFingerprint,
-  reconcileFoldsWithChat,
 } from './pure.js';
 
 let settings = null;
@@ -19,9 +17,9 @@ let eventsBound = false;
 let domEventsBound = false;
 let lastSearchResult = null;
 let hideOverlay = null;
+let autoJumpTimer = null;
+let hasUserInteracted = false;
 
-const FOLD_BUTTON_SELECTOR = '.tlk-fold-open';
-const FOLD_BAR_SELECTOR = '.tlk-fold-bar';
 const SEARCH_WRAP_SELECTOR = '.tlk-chat-search-wrap';
 
 function toast(message, level = 'info') {
@@ -45,267 +43,40 @@ function getChat() {
   return Array.isArray(context?.chat) ? context.chat : [];
 }
 
-function getScopeKeys() {
-  const context = getContext();
-  const character = context?.characters?.[context?.characterId];
-  let avatar;
-  if (context?.groupId) avatar = `group:${context.groupId}`;
-  else avatar = character?.avatar;
-  if (!avatar) avatar = 'default';
-  return {
-    avatar,
-    chatId: context?.chatId || 'unsaved',
-  };
-}
-
-function getAllFolds() {
-  if (!settings.chat.folds || typeof settings.chat.folds !== 'object') {
-    settings.chat.folds = {};
-  }
-  return settings.chat.folds;
-}
-
-function getCurrentFolds() {
-  const { avatar, chatId } = getScopeKeys();
-  const all = getAllFolds();
-  return all?.[avatar]?.[chatId] && typeof all[avatar][chatId] === 'object'
-    ? all[avatar][chatId]
-    : {};
-}
-
-function setCurrentFolds(folds) {
-  const { avatar, chatId } = getScopeKeys();
-  const all = getAllFolds();
-  if (!all[avatar] || typeof all[avatar] !== 'object') all[avatar] = {};
-  all[avatar][chatId] = folds;
-  saveSettings();
-}
-
 function findMessageElement(id) {
   const safeId = cssEscape(id);
   return document.querySelector(`#chat .mes[mesid="${safeId}"]`)
     || document.querySelector(`.mes[mesid="${safeId}"]`);
 }
 
-function findFoldBar(id) {
-  return document.querySelector(`.tlk-fold-bar[data-tlk-mesid="${cssEscape(id)}"]`);
+function scrollChatToLatest() {
+  const chat = document.querySelector('#chat');
+  if (!chat) return;
+  chat.scrollTop = chat.scrollHeight;
 }
 
-function canFoldMessage(mesElement) {
-  const isUser = mesElement.getAttribute('is_user') === 'true';
-  if (isUser && !settings.chat.fold.allowUser) return false;
-  if (!isUser && !settings.chat.fold.allowAI) return false;
-  return true;
-}
-
-/** 消息删除/插入后，用指纹把折叠记录挪到正确的楼层号。 */
-function reconcileFolds(folds) {
-  const result = reconcileFoldsWithChat(folds, getChat());
-  if (!result.changed) return folds;
-  setCurrentFolds(result.folds);
-  return result.folds;
-}
-
-function applyFoldVisibility(mesElement, collapsed) {
-  if (!mesElement) return;
-  if (mesElement.dataset.tlkPrevDisplay === undefined) {
-    mesElement.dataset.tlkPrevDisplay = mesElement.style.display || '';
-  }
-  mesElement.style.display = collapsed ? 'none' : (mesElement.dataset.tlkPrevDisplay || '');
-  mesElement.classList.toggle('tlk-folded', true);
-}
-
-function updateFoldBar(bar, id, state) {
-  if (!bar) return;
-  const title = bar.querySelector('.tlk-fold-title');
-  if (title) {
-    title.textContent = state.title || '未命名折叠';
-    title.classList.toggle('tlk-fold-title-empty', !state.title);
-  }
-  const toggle = bar.querySelector('.tlk-fold-toggle');
-  if (toggle) {
-    toggle.title = state.collapsed ? '展开消息' : '收起消息';
-    toggle.setAttribute('aria-label', state.collapsed ? '展开消息' : '收起消息');
-    const icon = toggle.querySelector('i');
-    if (icon) {
-      icon.className = `fa-solid ${state.collapsed ? 'fa-chevron-down' : 'fa-chevron-up'}`;
-    }
-  }
-  bar.classList.toggle('tlk-fold-expanded', !state.collapsed);
-  bar.dataset.tlkMesid = String(id);
-}
-
-function createFoldBar(id, state) {
-  const bar = document.createElement('div');
-  bar.className = 'tlk-fold-bar';
-  bar.dataset.tlkMesid = String(id);
-
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'tlk-fold-toggle';
-  toggle.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
-  bar.appendChild(toggle);
-
-  const title = document.createElement('span');
-  title.className = 'tlk-fold-title';
-  title.textContent = state.title || '未命名折叠';
-  bar.appendChild(title);
-
-  const actions = document.createElement('span');
-  actions.className = 'tlk-fold-actions';
-
-  const edit = document.createElement('button');
-  edit.type = 'button';
-  edit.className = 'tlk-fold-edit';
-  edit.title = '编辑折叠标题';
-  edit.setAttribute('aria-label', '编辑折叠标题');
-  edit.innerHTML = '<i class="fa-solid fa-pencil"></i>';
-  actions.appendChild(edit);
-
-  const remove = document.createElement('button');
-  remove.type = 'button';
-  remove.className = 'tlk-fold-delete';
-  remove.title = '删除折叠栏并还原消息';
-  remove.setAttribute('aria-label', '删除折叠栏并还原消息');
-  remove.innerHTML = '<i class="fa-solid fa-trash"></i>';
-  actions.appendChild(remove);
-
-  bar.appendChild(actions);
-  updateFoldBar(bar, id, state);
-  return bar;
-}
-
-function mountFoldBar(id, state, mesElement, { save = false } = {}) {
-  if (!mesElement || !state) return;
-  let bar = findFoldBar(id);
-  if (!bar) {
-    bar = createFoldBar(id, state);
-    mesElement.parentNode?.insertBefore(bar, mesElement.nextSibling);
-  }
-  updateFoldBar(bar, id, state);
-  applyFoldVisibility(mesElement, !!state.collapsed);
-  if (save) saveSettings();
-}
-
-function foldMessage(id, mesElement) {
-  if (!settings.chat.fold.enabled || !mesElement) return;
-  if (!canFoldMessage(mesElement)) {
-    toast('当前设置不允许折叠这类消息。', 'warning');
+/** 初次加载时停在倒数第二条消息的底部；不足两条消息时回退到底部。 */
+function scrollToSecondLastBottom() {
+  const chat = document.querySelector('#chat');
+  if (!chat) return;
+  const messages = chat.querySelectorAll('.mes[mesid]');
+  if (messages.length < 2) {
+    chat.scrollTop = chat.scrollHeight;
     return;
   }
-
-  const folds = getCurrentFolds();
-  if (folds[id]) return;
-  if (findFoldBar(id)) return;
-
-  const chat = getChat();
-  const message = chat[Number(id)];
-  folds[id] = {
-    title: '',
-    collapsed: true,
-    fingerprint: messageFingerprint(message),
-  };
-  setCurrentFolds(folds);
-  mountFoldBar(id, folds[id], mesElement);
-  hideSearchResults();
+  const secondLast = messages[messages.length - 2];
+  const chatRect = chat.getBoundingClientRect();
+  const targetRect = secondLast.getBoundingClientRect();
+  chat.scrollTop += targetRect.bottom - chatRect.bottom;
 }
 
-function toggleFold(id) {
-  const folds = getCurrentFolds();
-  const state = folds[id];
-  const mesElement = findMessageElement(id);
-  if (!state || !mesElement) return;
-  state.collapsed = !state.collapsed;
-  setCurrentFolds(folds);
-  mountFoldBar(id, state, mesElement);
-}
-
-function editFoldTitle(id) {
-  const folds = getCurrentFolds();
-  const state = folds[id];
-  const mesElement = findMessageElement(id);
-  if (!state || !mesElement) return;
-
-  const nextTitle = globalThis.prompt?.('请输入折叠标题（可留空）：', state.title || '');
-  if (nextTitle === null || nextTitle === undefined) return;
-  state.title = String(nextTitle).trim();
-  setCurrentFolds(folds);
-  mountFoldBar(id, state, mesElement);
-}
-
-function deleteFold(id) {
-  const folds = getCurrentFolds();
-  if (!folds[id]) return;
-  delete folds[id];
-  setCurrentFolds(folds);
-
-  const bar = findFoldBar(id);
-  bar?.remove();
-  const mesElement = findMessageElement(id);
-  if (mesElement) {
-    mesElement.style.display = mesElement.dataset.tlkPrevDisplay || '';
-    delete mesElement.dataset.tlkPrevDisplay;
-    mesElement.classList.remove('tlk-folded');
-  }
-}
-
-function cleanupFoldDom() {
-  document.querySelectorAll(FOLD_BAR_SELECTOR).forEach((bar) => bar.remove());
-  document.querySelectorAll('#chat .mes.tlk-folded').forEach((mesElement) => {
-    mesElement.style.display = mesElement.dataset.tlkPrevDisplay || '';
-    delete mesElement.dataset.tlkPrevDisplay;
-    mesElement.classList.remove('tlk-folded');
-  });
-  document.querySelectorAll('#chat .mes.tlk-processed').forEach((mesElement) => {
-    mesElement.classList.remove('tlk-processed');
-  });
-  document.querySelectorAll(`#chat ${FOLD_BUTTON_SELECTOR}`).forEach((button) => button.remove());
-}
-
-function restoreFolds() {
-  const folds = reconcileFolds(getCurrentFolds());
-  for (const [id, state] of Object.entries(folds)) {
-    const mesElement = findMessageElement(id);
-    if (mesElement) mountFoldBar(id, state, mesElement);
-  }
-}
-
-function injectFoldButton(mesElement) {
-  if (!settings.chat.fold.enabled) return;
-  if (mesElement.classList.contains('tlk-processed')) return;
-
-  if (!canFoldMessage(mesElement)) {
-    mesElement.classList.add('tlk-processed');
-    return;
-  }
-
-  const extraButtons = mesElement.querySelector('.extraMesButtons');
-  if (!extraButtons) return;
-
-  if (!extraButtons.querySelector(FOLD_BUTTON_SELECTOR)) {
-    const button = document.createElement('div');
-    button.className = 'mes_button tlk-fold-open fa-solid fa-folder-open interactable';
-    button.title = '折叠消息';
-    button.setAttribute('role', 'button');
-    button.tabIndex = 0;
-    button.dataset.tlkMesid = mesElement.getAttribute('mesid') || '';
-    extraButtons.insertBefore(button, extraButtons.firstChild);
-  }
-  mesElement.classList.add('tlk-processed');
-}
-
-function scanMessages() {
-  if (!settings.chat.fold.enabled) return;
-  document.querySelectorAll('#chat .mes[mesid]:not(.tlk-processed)').forEach((mesElement) => {
-    injectFoldButton(mesElement);
-  });
-}
-
-function refreshFoldDom() {
-  cleanupFoldDom();
-  if (!settings.chat.fold.enabled) return;
-  restoreFolds();
-  scanMessages();
+function scheduleAutoJump(delay = 150, scroll = scrollChatToLatest) {
+  if (!settings.chat.autoJump.enabled) return;
+  if (autoJumpTimer) clearTimeout(autoJumpTimer);
+  autoJumpTimer = setTimeout(() => {
+    autoJumpTimer = null;
+    if (settings.chat.autoJump.enabled) scroll();
+  }, delay);
 }
 
 /* ----------------------------- 聊天工具条 ----------------------------- */
@@ -313,6 +84,7 @@ function refreshFoldDom() {
 function buildToolbarContent(bar) {
   const navEnabled = !!settings.chat.nav.enabled;
   const hideEnabled = !!settings.chat.hide.enabled;
+  const autoJumpEnabled = !!settings.chat.autoJump.enabled;
 
   const parts = [];
   if (navEnabled) {
@@ -337,6 +109,13 @@ function buildToolbarContent(bar) {
           <i class="fa-solid fa-arrow-right"></i>
         </button>
       </span>
+    `);
+  }
+  if (autoJumpEnabled) {
+    right.push(`
+      <button type="button" id="tlk-scroll-latest" class="tlk-text-button" title="滚动至最新消息">
+        <i class="fa-solid fa-arrow-down"></i><span>最新</span>
+      </button>
     `);
   }
   if (hideEnabled) {
@@ -420,7 +199,7 @@ function insertToolbar(bar) {
 }
 
 function ensureToolbar() {
-  if (!settings.chat.nav.enabled && !settings.chat.hide.enabled) {
+  if (!settings.chat.nav.enabled && !settings.chat.hide.enabled && !settings.chat.autoJump.enabled) {
     document.getElementById('tlk-chat-toolbar')?.remove();
     hideSearchResults();
     return;
@@ -686,31 +465,6 @@ function onDocumentClickCapture(event) {
   const targetElement = target && typeof target.closest === 'function' ? target : null;
   if (!targetElement) return;
 
-  const foldOpen = targetElement.closest(FOLD_BUTTON_SELECTOR);
-  if (foldOpen) {
-    if (!settings.chat.fold.enabled) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const id = foldOpen.dataset.tlkMesid;
-    const mesElement = findMessageElement(id);
-    if (mesElement) foldMessage(id, mesElement);
-    return;
-  }
-
-  const foldControl = targetElement.closest('.tlk-fold-toggle, .tlk-fold-edit, .tlk-fold-delete');
-  if (foldControl) {
-    if (!settings.chat.fold.enabled) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const bar = foldControl.closest(FOLD_BAR_SELECTOR);
-    const id = bar?.dataset.tlkMesid;
-    if (!id) return;
-    if (foldControl.classList.contains('tlk-fold-toggle')) toggleFold(id);
-    else if (foldControl.classList.contains('tlk-fold-edit')) editFoldTitle(id);
-    else deleteFold(id);
-    return;
-  }
-
   const searchResult = targetElement.closest('.tlk-search-result');
   if (searchResult) {
     event.preventDefault();
@@ -725,6 +479,18 @@ function onDocumentClickCapture(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
     openHidePanel();
+    return;
+  }
+
+  if (targetElement.closest('#tlk-scroll-latest')) {
+    if (!settings.chat.autoJump.enabled) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (autoJumpTimer) {
+      clearTimeout(autoJumpTimer);
+      autoJumpTimer = null;
+    }
+    scrollChatToLatest();
     return;
   }
 
@@ -746,16 +512,13 @@ function onDocumentKeydown(event) {
   }
 }
 
-function onMessageRendered(messageId) {
+function onMessageRendered() {
   updateChatCount();
-  if (!settings.chat.fold.enabled) return;
-  const mesElement = findMessageElement(messageId);
-  if (!mesElement) return;
-  const id = mesElement.getAttribute('mesid');
-  if (id === null) return;
-  const state = getCurrentFolds()[id];
-  if (state) mountFoldBar(id, state, mesElement);
-  injectFoldButton(mesElement);
+}
+
+function onUserMessageRendered() {
+  updateChatCount();
+  scheduleAutoJump(150);
 }
 
 function onChatChanged() {
@@ -763,13 +526,9 @@ function onChatChanged() {
   hideSearchResults();
   lastSearchResult = null;
   ensureToolbar();
-  refreshFoldDom();
+  scheduleAutoJump(150, hasUserInteracted ? scrollChatToLatest : scrollToSecondLastBottom);
   setTimeout(() => {
     ensureToolbar();
-    if (settings.chat.fold.enabled) {
-      restoreFolds();
-      scanMessages();
-    }
     updateChatCount();
   }, 80);
 }
@@ -777,21 +536,22 @@ function onChatChanged() {
 function onMessageDeleted() {
   closeHidePanel();
   ensureToolbar();
-  refreshFoldDom();
   updateChatCount();
-  // 有的酒馆版本先发事件、后重排 DOM；再补一次，避免折叠栏挂到错误的楼层号上。
+  // 有的酒馆版本先发事件、后重排 DOM；再补一次工具条位置。
   setTimeout(() => {
     ensureToolbar();
-    refreshFoldDom();
     updateChatCount();
   }, 80);
 }
 
 function onMoreMessagesLoaded() {
   updateChatCount();
-  if (!settings.chat.fold.enabled) return;
-  restoreFolds();
-  scanMessages();
+}
+
+function markUserInteraction() {
+  hasUserInteracted = true;
+  document.removeEventListener('pointerdown', markUserInteraction, true);
+  document.removeEventListener('keydown', markUserInteraction, true);
 }
 
 function bindEvents() {
@@ -802,7 +562,7 @@ function bindEvents() {
     const type = event_types?.[name];
     if (type) eventSource.on(type, handler);
   };
-  on('USER_MESSAGE_RENDERED', onMessageRendered);
+  on('USER_MESSAGE_RENDERED', onUserMessageRendered);
   on('CHARACTER_MESSAGE_RENDERED', onMessageRendered);
   on('MORE_MESSAGES_LOADED', onMoreMessagesLoaded);
   on('CHAT_CHANGED', onChatChanged);
@@ -812,6 +572,8 @@ function bindEvents() {
     domEventsBound = true;
     document.addEventListener('click', onDocumentClickCapture, true);
     document.addEventListener('keydown', onDocumentKeydown);
+    document.addEventListener('pointerdown', markUserInteraction, true);
+    document.addEventListener('keydown', markUserInteraction, true);
   }
 }
 
@@ -829,32 +591,6 @@ function bindCheckbox(root, id, getValue, onChange) {
 
 export function bindChatToolsUi(root) {
   if (!root) return;
-
-  bindCheckbox(root, 'tlk-fold-enabled', () => settings.chat.fold.enabled, (value) => {
-    settings.chat.fold.enabled = value;
-    refreshFoldDom();
-  });
-  bindCheckbox(root, 'tlk-fold-user', () => settings.chat.fold.allowUser, (value) => {
-    settings.chat.fold.allowUser = value;
-    if (settings.chat.fold.enabled) refreshFoldDom();
-  });
-  bindCheckbox(root, 'tlk-fold-ai', () => settings.chat.fold.allowAI, (value) => {
-    settings.chat.fold.allowAI = value;
-    if (settings.chat.fold.enabled) refreshFoldDom();
-  });
-
-  root.querySelector('#tlk-fold-clear-current')?.addEventListener('click', () => {
-    setCurrentFolds({});
-    refreshFoldDom();
-    toast('已清除当前聊天的折叠记录。');
-  });
-
-  root.querySelector('#tlk-fold-clear-all')?.addEventListener('click', () => {
-    settings.chat.folds = {};
-    saveSettings();
-    refreshFoldDom();
-    toast('已清空所有折叠记录。');
-  });
 
   bindCheckbox(root, 'tlk-nav-enabled', () => settings.chat.nav.enabled, (value) => {
     settings.chat.nav.enabled = value;
@@ -880,6 +616,11 @@ export function bindChatToolsUi(root) {
     if (!value) closeHidePanel();
   });
 
+  bindCheckbox(root, 'tlk-auto-jump-enabled', () => settings.chat.autoJump.enabled, (value) => {
+    settings.chat.autoJump.enabled = value;
+    ensureToolbar();
+  });
+
   root.querySelector('#tlk-open-hide-panel')?.addEventListener('click', () => openHidePanel());
 }
 
@@ -887,13 +628,9 @@ export function initChatTools() {
   settings = getSettings();
   bindEvents();
   ensureToolbar();
-  refreshFoldDom();
+  scheduleAutoJump(300, scrollToSecondLastBottom);
   setTimeout(() => {
     ensureToolbar();
-    if (settings.chat.fold.enabled) {
-      restoreFolds();
-      scanMessages();
-    }
     updateChatCount();
   }, 600);
 }

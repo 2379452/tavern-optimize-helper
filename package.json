@@ -1,9 +1,9 @@
 {
   "name": "tavern-lite-kit",
-  "version": "1.0.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
-  "description": "酒馆轻简工坊：SillyTavern / TauriTavern 的轻量扩展（消息折叠、搜索跳转、楼层隐藏、字体、美化）",
+  "description": "酒馆轻简工坊：SillyTavern / TauriTavern 的轻量扩展（自动跳转、搜索跳转、楼层隐藏、字体、美化）",
   "scripts": {
     "test": "node --test --test-isolation=none tests/pure.test.mjs",
     "test:ui": "node tests/ui-smoke.mjs"

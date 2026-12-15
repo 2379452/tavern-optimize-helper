@@ -2,12 +2,12 @@
  * 酒馆轻简工坊（tavern-lite-kit）
  *
  * 轻量 SillyTavern 扩展。
- * 只保留：聊天折叠 / 搜索跳转 / 楼层隐藏、字体管理、
+ * 只保留：聊天自动跳转 / 搜索跳转 / 楼层隐藏、字体管理、
  * 阅读美化开关与自定义 CSS。设置面板 HTML 内联在 src/panel.js 里。
  */
 
 import { PANEL_HTML } from './src/panel.js';
-import { getSettings } from './src/state.js';
+import { getSettings, saveSettings } from './src/state.js';
 import { initChatTools, bindChatToolsUi } from './src/chat-tools.js';
 import { initFonts, bindFontUi } from './src/fonts.js';
 import { initBeautify, bindBeautifyUi } from './src/beautify.js';
@@ -51,6 +51,33 @@ function bindTabs(root) {
   }
 }
 
+function bindCardCollapses(root) {
+  const settings = getSettings();
+  const collapsedSections = settings.ui.collapsedSections;
+
+  for (const card of root.querySelectorAll('[data-tlk-collapsible]')) {
+    const key = card.dataset.tlkCollapsible;
+    const toggle = card.querySelector(':scope > .tlk-card-head .tlk-card-toggle');
+    const body = card.querySelector(':scope > .tlk-card-body');
+    if (!key || !toggle || !body) continue;
+
+    let collapsed = collapsedSections[key] === true;
+    const render = () => {
+      card.classList.toggle('is-collapsed', collapsed);
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      body.hidden = collapsed;
+    };
+
+    render();
+    toggle.addEventListener('click', () => {
+      collapsed = !collapsed;
+      collapsedSections[key] = collapsed;
+      render();
+      saveSettings();
+    });
+  }
+}
+
 function mountSettingsPanel() {
   if (document.getElementById('tlk-settings')) return;
   return waitForSettingsContainer().then((container) => {
@@ -65,6 +92,7 @@ function mountSettingsPanel() {
     if (!root) return;
 
     bindTabs(root);
+    bindCardCollapses(root);
     bindChatToolsUi(root);
     bindFontUi(root);
     bindBeautifyUi(root);

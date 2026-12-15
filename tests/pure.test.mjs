@@ -6,12 +6,10 @@ import {
   buildHideSegments,
   buildSearchResults,
   formatHideSegment,
-  hashString,
   mergeDefaults,
-  messageFingerprint,
+  migrateLegacySettings,
   messageToPlainText,
   parseFontInput,
-  reconcileFoldsWithChat,
   createDefaultSettings,
 } from '../src/pure.js';
 
@@ -19,28 +17,63 @@ test('mergeDefaults 补全嵌套字段并保留已有值', () => {
   const defaults = createDefaultSettings();
   const saved = {
     chat: {
-      fold: { enabled: false },
+      nav: { enabled: false },
       extraField: 123,
     },
     fonts: { list: [{ id: 'x' }] },
   };
   const merged = mergeDefaults(saved, defaults);
 
-  assert.equal(merged.chat.fold.enabled, false);
-  assert.equal(merged.chat.fold.allowUser, true);
+  assert.equal(merged.chat.nav.enabled, false);
+  assert.equal(merged.chat.nav.searchUser, true);
+  assert.equal(merged.chat.autoJump.enabled, true);
   assert.equal(merged.chat.extraField, 123);
+  assert.equal('fold' in merged.chat, false);
+  assert.equal('folds' in merged.chat, false);
   assert.deepEqual(merged.fonts.list, [{ id: 'x' }]);
   assert.equal(merged.fonts.enabled, true);
   assert.equal(merged.beautify.chatFontScale, 1);
-  assert.equal(merged.beautify.hideMainScrollbar, false);
+  assert.equal(merged.beautify.hideScrollbar, false);
+  assert.equal('hideMainScrollbar' in merged.beautify, false);
   assert.equal(merged.beautify.wiButtonVertical, false);
+  assert.equal(merged.ui.collapsedSections['beautify-fonts'], true);
+  assert.equal(merged.ui.collapsedSections['beautify-reading'], false);
+  assert.equal(merged.ui.collapsedSections['beautify-custom-css'], true);
+});
+
+test('migrateLegacySettings 合并旧滚动条开关并清理消息折叠设置', () => {
+  const legacyOn = { beautify: { hideMainScrollbar: true, hideScrollbar: false } };
+  assert.equal(migrateLegacySettings(legacyOn), true);
+  assert.equal(legacyOn.beautify.hideScrollbar, true);
+  assert.equal('hideMainScrollbar' in legacyOn.beautify, false);
+
+  const legacyOff = { beautify: { hideMainScrollbar: false, hideScrollbar: false } };
+  assert.equal(migrateLegacySettings(legacyOff), true);
+  assert.equal(legacyOff.beautify.hideScrollbar, false);
+  assert.equal('hideMainScrollbar' in legacyOff.beautify, false);
+
+  const current = { beautify: { hideScrollbar: true } };
+  assert.equal(migrateLegacySettings(current), false);
+  assert.equal(current.beautify.hideScrollbar, true);
+
+  const legacyFold = {
+    chat: {
+      fold: { enabled: true, allowUser: false, allowAI: true },
+      folds: { 'mock.png': { 'mock-chat': { 1: { title: '旧折叠', collapsed: true } } } },
+      nav: { enabled: false },
+    },
+  };
+  assert.equal(migrateLegacySettings(legacyFold), true);
+  assert.equal('fold' in legacyFold.chat, false);
+  assert.equal('folds' in legacyFold.chat, false);
+  assert.equal(legacyFold.chat.nav.enabled, false);
 });
 
 test('mergeDefaults 会修复错误的字段类型', () => {
   const defaults = createDefaultSettings();
-  const merged = mergeDefaults({ chat: { fold: { enabled: 'yes' } } }, defaults);
-  assert.equal(merged.chat.fold.enabled, true);
-  assert.equal(merged.chat.fold.allowUser, true);
+  const merged = mergeDefaults({ chat: { nav: { enabled: 'yes' } } }, defaults);
+  assert.equal(merged.chat.nav.enabled, true);
+  assert.equal(merged.chat.nav.searchUser, true);
 });
 
 test('parseFontInput 支持带 font-family 的 @import', () => {
@@ -186,67 +219,4 @@ test('buildHideSegments 统计小白X 剧情总结自动隐藏的楼层', () => 
 test('formatHideSegment 生成 /hide 与 /unhide 指令', () => {
   assert.equal(formatHideSegment({ start: 2, end: 5, hidden: false }).command, '/hide 2-5');
   assert.equal(formatHideSegment({ start: 3, end: 3, hidden: true }).command, '/unhide 3');
-});
-
-test('messageFingerprint 对相同消息稳定，内容或身份变化会改变', () => {
-  const a = { mes: 'hello', is_user: false, send_date: '2026-01-01 10:00' };
-  const b = { ...a };
-  assert.equal(messageFingerprint(a), messageFingerprint(b));
-  assert.notEqual(messageFingerprint(a), messageFingerprint({ ...a, mes: 'hello!' }));
-  assert.notEqual(messageFingerprint(a), messageFingerprint({ ...a, is_user: true }));
-  assert.notEqual(messageFingerprint(a), messageFingerprint({ ...a, send_date: '2026-01-01 10:01' }));
-});
-
-test('reconcileFoldsWithChat 在前面的消息被删除后把折叠记录移到新楼层号', () => {
-  const a = { mes: 'A', is_user: false, send_date: 't1' };
-  const b = { mes: 'B', is_user: true, send_date: 't2' };
-  const c = { mes: 'C', is_user: false, send_date: 't3' };
-  const folds = {
-    1: { title: 'B', collapsed: true, fingerprint: messageFingerprint(b) },
-    2: { title: 'C', collapsed: false, fingerprint: messageFingerprint(c) },
-  };
-
-  const result = reconcileFoldsWithChat(folds, [b, c]);
-  assert.equal(result.changed, true);
-  assert.equal(result.folds[0].title, 'B');
-  assert.equal(result.folds[1].title, 'C');
-  assert.equal(result.folds[0].collapsed, true);
-  assert.equal(result.folds[1].collapsed, false);
-});
-
-test('reconcileFoldsWithChat 丢弃消息已被删除的折叠记录', () => {
-  const a = { mes: 'A', is_user: false, send_date: 't1' };
-  const b = { mes: 'B', is_user: true, send_date: 't2' };
-  const folds = {
-    0: { title: 'A', collapsed: true, fingerprint: messageFingerprint(a) },
-    1: { title: 'B', collapsed: true, fingerprint: messageFingerprint(b) },
-  };
-
-  const result = reconcileFoldsWithChat(folds, [b]);
-  assert.equal(result.changed, true);
-  assert.deepEqual(Object.keys(result.folds), ['0']);
-  assert.equal(result.folds[0].title, 'B');
-});
-
-test('reconcileFoldsWithChat 兼容没有指纹的旧记录', () => {
-  const chat = [{ mes: 'A' }, { mes: 'B' }];
-  const same = reconcileFoldsWithChat(
-    { 1: { title: 'B', collapsed: true } },
-    chat,
-  );
-  assert.equal(same.changed, false);
-  assert.equal(same.folds[1].title, 'B');
-
-  const dropped = reconcileFoldsWithChat(
-    { 5: { title: 'old', collapsed: true } },
-    chat,
-  );
-  assert.equal(dropped.changed, true);
-  assert.deepEqual(dropped.folds, {});
-});
-
-test('hashString 返回稳定结果', () => {
-  assert.equal(hashString('abc'), hashString('abc'));
-  assert.notEqual(hashString('abc'), hashString('abd'));
-  assert.equal(hashString(''), '45h');
 });
