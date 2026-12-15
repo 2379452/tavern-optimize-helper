@@ -1,0 +1,12 @@
+{
+  "display_name": "酒馆轻简工坊",
+  "loading_order": 250,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "DSH",
+  "version": "1.0.0",
+  "homePage": "https://github.com/2379452/tavern-lite-kit",
+  "auto_update": true
+}

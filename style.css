@@ -1,0 +1,934 @@
+/* ==========================================================================
+   酒馆轻简工坊
+   所有面板类名用 tlk- 前缀；全局效果只在 body 上加 tlk- 类名。
+   ========================================================================== */
+
+#tlk-settings {
+  --tlk-border: var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.35));
+  --tlk-soft-bg: rgba(127, 127, 127, 0.1);
+  --tlk-soft-bg-strong: rgba(127, 127, 127, 0.18);
+  --tlk-accent: var(--SmartThemeQuoteColor, #6aa7ff);
+  --tlk-danger: #e06c75;
+  color: var(--SmartThemeBodyColor, inherit);
+  font-size: 0.95em;
+}
+
+#tlk-settings .tlk-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 0 0;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--tlk-border);
+}
+
+#tlk-settings .tlk-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  font-size: 0.9em;
+  opacity: 0.78;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+#tlk-settings .tlk-tab:hover {
+  opacity: 1;
+  background: var(--tlk-soft-bg);
+}
+
+#tlk-settings .tlk-tab.tlk-active {
+  opacity: 1;
+  background: var(--tlk-soft-bg);
+  border-color: var(--tlk-border);
+  border-bottom-color: transparent;
+  color: var(--tlk-accent);
+  font-weight: 600;
+}
+
+#tlk-settings .tlk-pane {
+  display: none;
+  padding-bottom: 6px;
+}
+
+#tlk-settings .tlk-pane.tlk-active {
+  display: block;
+}
+
+#tlk-settings .tlk-card {
+  border: 1px solid var(--tlk-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--tlk-soft-bg);
+}
+
+#tlk-settings h4 {
+  margin: 0;
+  font-size: 0.98em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#tlk-settings h4 i {
+  color: var(--tlk-accent);
+}
+
+#tlk-settings .tlk-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#tlk-settings .tlk-hint {
+  margin: 4px 0 6px;
+  font-size: 0.82em;
+  line-height: 1.55;
+  opacity: 0.78;
+}
+
+#tlk-settings .tlk-row,
+#tlk-settings .tlk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 6px;
+}
+
+#tlk-settings .tlk-actions {
+  gap: 6px;
+}
+
+#tlk-settings .tlk-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin: 4px 0;
+}
+
+#tlk-settings .checkbox_label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+#tlk-settings .tlk-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#tlk-settings .tlk-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+#tlk-settings .tlk-form-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+#tlk-settings .tlk-form-inline .tlk-input {
+  flex: 1 1 220px;
+}
+
+#tlk-settings .tlk-label {
+  font-size: 0.82em;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
+#tlk-settings .tlk-input,
+#tlk-settings .tlk-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+#tlk-settings .tlk-textarea {
+  resize: vertical;
+  min-height: 90px;
+  line-height: 1.45;
+}
+
+#tlk-settings .tlk-code {
+  font-family: var(--monoFontFamily, Consolas, "Courier New", monospace);
+  font-size: 0.82em;
+  min-height: 130px;
+}
+
+#tlk-settings .tlk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-height: 30px;
+  height: auto;
+  padding: 5px 10px;
+  font-size: 0.85em;
+  line-height: 1.2;
+}
+
+#tlk-settings .tlk-btn-small {
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: 0.78em;
+}
+
+#tlk-settings .tlk-danger {
+  color: var(--tlk-danger) !important;
+}
+
+#tlk-settings .tlk-divider {
+  border: none;
+  border-top: 1px solid var(--tlk-border);
+  margin: 10px 0;
+  opacity: 0.65;
+}
+
+#tlk-settings .tlk-slider-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 0.85em;
+}
+
+#tlk-settings .tlk-slider-row label {
+  min-width: 80px;
+}
+
+#tlk-settings .tlk-slider-row input[type="range"] {
+  flex: 1 1 140px;
+  min-width: 100px;
+}
+
+#tlk-settings .tlk-number-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+#tlk-settings .tlk-number {
+  box-sizing: border-box;
+  width: 68px;
+  min-width: 68px;
+  padding: 3px 6px;
+  text-align: right;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+#tlk-settings .tlk-number-suffix {
+  min-width: 12px;
+  font-size: 0.9em;
+  opacity: 0.75;
+}
+
+#tlk-settings .tlk-sub-setting[hidden] {
+  display: none !important;
+}
+
+#tlk-settings .tlk-font-current {
+  font-size: 0.86em;
+  margin: 6px 0;
+}
+
+#tlk-settings .tlk-font-current b {
+  color: var(--tlk-accent);
+}
+
+#tlk-settings .tlk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+#tlk-settings .tlk-font-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--tlk-border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+#tlk-settings .tlk-font-item.is-current {
+  border-color: var(--tlk-accent);
+  background: rgba(106, 167, 255, 0.08);
+}
+
+#tlk-settings .tlk-font-info {
+  min-width: 0;
+  flex: 1;
+}
+
+#tlk-settings .tlk-font-name {
+  font-weight: 600;
+  font-size: 0.9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#tlk-settings .tlk-font-meta {
+  margin-top: 2px;
+  font-size: 0.75em;
+  opacity: 0.72;
+  overflow-wrap: anywhere;
+}
+
+#tlk-settings .tlk-font-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#tlk-settings .tlk-empty {
+  text-align: center;
+  font-size: 0.84em;
+  opacity: 0.7;
+  padding: 12px 8px;
+  border: 1px dashed var(--tlk-border);
+  border-radius: 8px;
+}
+
+#tlk-settings .tlk-error {
+  color: var(--tlk-danger);
+  opacity: 1;
+}
+
+/* ------------------------------ 聊天工具条 ------------------------------ */
+
+#tlk-chat-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.3));
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.08);
+  color: var(--SmartThemeBodyColor, inherit);
+  font-size: 0.85em;
+  position: relative;
+  z-index: 30;
+}
+
+#tlk-chat-toolbar.tlk-chat-toolbar-floating {
+  position: fixed;
+  left: 50%;
+  bottom: 90px;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 20px));
+  background: var(--SmartThemeBlurTintColor, #222);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  z-index: 3000;
+}
+
+#tlk-chat-toolbar .tlk-chat-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 220px;
+  min-width: 160px;
+}
+
+#tlk-chat-toolbar .tlk-chat-search-wrap > i {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+#tlk-chat-toolbar .tlk-chat-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 3px 8px;
+  font-size: 0.95em;
+}
+
+#tlk-chat-toolbar .tlk-chat-toolbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+#tlk-chat-toolbar .tlk-chat-count {
+  opacity: 0.75;
+  white-space: nowrap;
+  font-size: 0.88em;
+}
+
+#tlk-chat-toolbar .tlk-chat-jump-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+#tlk-chat-toolbar .tlk-chat-jump-input {
+  width: 64px;
+  height: 28px;
+  padding: 2px 6px;
+  box-sizing: border-box;
+  font-size: 0.95em;
+}
+
+#tlk-chat-toolbar .tlk-icon-button,
+#tlk-chat-toolbar .tlk-text-button,
+#tlk-hide-overlay .tlk-icon-button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.35));
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.9em;
+  line-height: 1;
+}
+
+#tlk-chat-toolbar .tlk-icon-button,
+#tlk-hide-overlay .tlk-icon-button {
+  width: 28px;
+  padding: 0;
+}
+
+#tlk-chat-toolbar .tlk-text-button {
+  width: auto;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+#tlk-chat-toolbar .tlk-icon-button:hover,
+#tlk-chat-toolbar .tlk-text-button:hover,
+#tlk-hide-overlay .tlk-icon-button:hover {
+  background: rgba(127, 127, 127, 0.18);
+}
+
+/* 搜索结果 */
+.tlk-search-results {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: min(560px, 80vw);
+  max-height: min(48vh, 420px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.35));
+  border-radius: 8px;
+  background: var(--SmartThemeBlurTintColor, #20242b);
+  color: var(--SmartThemeBodyColor, inherit);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  z-index: 1200;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+.tlk-search-results[hidden] {
+  display: none !important;
+}
+
+.tlk-search-summary {
+  padding: 4px 6px 6px;
+  font-size: 0.78em;
+  opacity: 0.7;
+}
+
+.tlk-search-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tlk-search-result {
+  appearance: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.tlk-search-result:hover {
+  background: rgba(127, 127, 127, 0.16);
+}
+
+.tlk-search-floor {
+  flex-shrink: 0;
+  min-width: 34px;
+  font-size: 0.82em;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.tlk-search-role {
+  flex-shrink: 0;
+  font-size: 0.72em;
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.tlk-search-role.is-user {
+  color: var(--SmartThemeQuoteColor, #6aa7ff);
+}
+
+.tlk-search-role.is-ai {
+  color: var(--SmartThemeUnderlineColor, #b6d36b);
+}
+
+.tlk-search-snippet {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.tlk-search-snippet mark {
+  background: rgba(255, 196, 0, 0.35);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* 折叠栏 */
+.tlk-fold-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 8px;
+  padding: 6px 9px;
+  box-sizing: border-box;
+  border: 1px dashed var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.45));
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.08);
+  color: var(--SmartThemeBodyColor, inherit);
+  font-size: 0.9em;
+}
+
+.tlk-fold-bar.tlk-fold-expanded {
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.tlk-fold-toggle,
+.tlk-fold-edit,
+.tlk-fold-delete {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+.tlk-fold-toggle:hover,
+.tlk-fold-edit:hover,
+.tlk-fold-delete:hover {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.18);
+}
+
+.tlk-fold-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.tlk-fold-title.tlk-fold-title-empty {
+  font-weight: 400;
+  font-style: italic;
+  opacity: 0.62;
+}
+
+.tlk-fold-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+#chat .mes.tlk-jump-flash {
+  animation: tlk-jump-flash 1.4s ease-out;
+}
+
+@keyframes tlk-jump-flash {
+  0% {
+    box-shadow: 0 0 0 2px var(--SmartThemeQuoteColor, #6aa7ff);
+    background: rgba(106, 167, 255, 0.12);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+    background: transparent;
+  }
+}
+
+/* ------------------------------ 楼层隐藏弹窗 ------------------------------ */
+
+.tlk-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 100000;
+}
+
+.tlk-modal-overlay .tlk-modal {
+  width: min(480px, 100%);
+  max-height: min(76vh, 620px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.4));
+  border-radius: 12px;
+  background: var(--SmartThemeBlurTintColor, #20242b);
+  color: var(--SmartThemeBodyColor, #fff);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+
+.tlk-modal-overlay .tlk-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tlk-modal-overlay .tlk-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.tlk-modal-overlay .tlk-modal-title i {
+  color: var(--SmartThemeQuoteColor, #6aa7ff);
+}
+
+.tlk-modal-overlay .tlk-modal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tlk-modal-overlay .tlk-hint {
+  margin: 4px 0 8px;
+  font-size: 0.82em;
+  line-height: 1.55;
+  opacity: 0.78;
+}
+
+.tlk-modal-overlay .tlk-hide-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tlk-modal-overlay .tlk-hide-segment {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.4));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.86em;
+}
+
+.tlk-modal-overlay .tlk-hide-segment.is-hidden {
+  opacity: 0.65;
+  border-style: dashed;
+}
+
+.tlk-modal-overlay .tlk-hide-segment:hover {
+  background: rgba(127, 127, 127, 0.16);
+}
+
+.tlk-modal-overlay .tlk-hide-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.tlk-modal-overlay .tlk-hide-auto {
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.72em;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.tlk-modal-overlay .tlk-empty {
+  text-align: center;
+  font-size: 0.84em;
+  opacity: 0.7;
+  padding: 12px 8px;
+  border: 1px dashed var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.4));
+  border-radius: 8px;
+  width: 100%;
+}
+
+/* ------------------------------ 美化：全局效果 ------------------------------ */
+
+:root {
+  --tlk-fullwidth-padding: 0%;
+  --tlk-chat-font-scale: 1;
+}
+
+body.tlk-fullwidth-mode #chat .mes {
+  padding-left: calc(10px + var(--tlk-fullwidth-padding)) !important;
+  padding-right: calc(10px + var(--tlk-fullwidth-padding)) !important;
+}
+
+body.tlk-fullwidth-mode #chat .mes .mes_block {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  max-width: 100% !important;
+}
+
+body.tlk-fullwidth-mode #chat .mes .mes_text {
+  max-width: 100% !important;
+  padding-right: 0 !important;
+  padding-left: 0 !important;
+}
+
+body.tlk-fullwidth-hide-avatar #chat .mes .mesAvatarWrapper {
+  display: none !important;
+}
+
+body.tlk-fullwidth-hide-name #chat .mes .mes_block .ch_name .name_text,
+body.tlk-fullwidth-hide-name #chat .mes .mes_block .ch_name .timestamp,
+body.tlk-fullwidth-hide-name #chat .mes .mes_block .ch_name .timestamp-icon,
+body.tlk-fullwidth-hide-name #chat .mes .mes_block .ch_name .mes_ghost {
+  display: none !important;
+}
+
+body.tlk-fullwidth-hide-name #chat .mes .mes_block .ch_name {
+  justify-content: flex-end !important;
+  min-height: unset !important;
+}
+
+body.tlk-fullwidth-show-ghost #chat .mes[is_system="true"] .mes_block .ch_name .mes_ghost {
+  display: flex !important;
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+/* 全宽时把滑动按钮挪到底部 */
+body.tlk-fullwidth-mode #chat .mes.last_mes {
+  position: relative;
+  padding-bottom: 40px;
+}
+
+body.tlk-fullwidth-mode #chat .mes.last_mes .swipeRightBlock {
+  position: static;
+}
+
+body.tlk-fullwidth-mode #chat .mes.last_mes .swipe_left {
+  position: absolute;
+  top: auto;
+  bottom: -15px;
+  left: 10px;
+  transform: none;
+  background: transparent;
+}
+
+body.tlk-fullwidth-mode #chat .mes.last_mes .swipe_right {
+  position: absolute;
+  top: auto;
+  bottom: -15px;
+  right: 10px;
+  background: transparent;
+}
+
+body.tlk-fullwidth-mode #chat .mes.last_mes .swipes-counter {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+body.tlk-fullwidth-mode #chat .mes:not(.last_mes) .swipe_left,
+body.tlk-fullwidth-mode #chat .mes:not(.last_mes) .swipeRightBlock {
+  display: none !important;
+}
+
+body.tlk-hide-copy-button i.fa-solid.fa-copy.code-copy,
+body.tlk-hide-copy-button .code-copy {
+  display: none !important;
+}
+
+body.tlk-hide-names .name_text {
+  display: none !important;
+}
+
+body.tlk-hide-scrollbar *::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.tlk-hide-scrollbar * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+/* 去掉页面/主聊天容器最右侧的滚动条；内部抽屉、列表的滚动条不受影响。 */
+html.tlk-hide-main-scrollbar,
+html.tlk-hide-main-scrollbar body,
+html.tlk-hide-main-scrollbar #sheld,
+html.tlk-hide-main-scrollbar #chat {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html.tlk-hide-main-scrollbar::-webkit-scrollbar,
+html.tlk-hide-main-scrollbar body::-webkit-scrollbar,
+html.tlk-hide-main-scrollbar #sheld::-webkit-scrollbar,
+html.tlk-hide-main-scrollbar #chat::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+body.tlk-chat-font-independent #chat {
+  font-size: calc(var(--tlk-chat-font-scale, 1) * var(--mainFontSize, 15px)) !important;
+}
+
+body.tlk-chat-font-independent #chat .mes_text {
+  font-size: inherit !important;
+}
+
+/* ------------------------------ 世界书按钮竖排 ------------------------------ */
+
+body.tlk-wi-button-vertical .tlk-wi-btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+
+body.tlk-wi-button-vertical .tlk-wi-btn-group > .menu_button {
+  margin: 0 !important;
+}
+
+/* ------------------------------ 手机端 ------------------------------ */
+
+@media (max-width: 640px) {
+  #tlk-settings .tlk-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  #tlk-settings .tlk-tab {
+    flex-shrink: 0;
+    padding: 8px 10px;
+  }
+
+  #tlk-settings .tlk-check-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tlk-settings .tlk-font-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  #tlk-settings .tlk-font-actions {
+    width: 100%;
+  }
+
+  #tlk-chat-toolbar {
+    padding: 4px 6px;
+    font-size: 0.82em;
+  }
+
+  #tlk-chat-toolbar .tlk-chat-search-wrap {
+    flex-basis: 100%;
+  }
+
+  #tlk-chat-toolbar .tlk-chat-toolbar-right {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tlk-search-results {
+    width: min(92vw, 560px);
+  }
+}

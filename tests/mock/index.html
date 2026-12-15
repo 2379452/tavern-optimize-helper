@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>酒馆轻简工坊 UI 测试</title>
+  <link rel="stylesheet" href="/scripts/extensions/third-party/tavern-lite-kit/style.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --SmartThemeBodyColor: #e6e6e6;
+      --SmartThemeQuoteColor: #7aa2f7;
+      --SmartThemeUnderlineColor: #9ece6a;
+      --SmartThemeBorderColor: rgba(255, 255, 255, 0.16);
+      --SmartThemeBlurTintColor: #1c2027;
+      --mainFontSize: 15px;
+      --monoFontFamily: Consolas, "Courier New", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 15% 0%, #23324a, #10141b 55%);
+      color: #e6e6e6;
+      font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+    .mock-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(370px, 470px);
+      gap: 16px;
+      align-items: start;
+    }
+    .mock-chat {
+      min-width: 0;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+    .mock-title { font-weight: 700; margin-bottom: 8px; }
+    #chat {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 260px;
+      max-height: 430px;
+      overflow: auto;
+      padding: 4px;
+    }
+    .mes {
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .mes[is_user="true"] { background: rgba(122, 162, 247, 0.08); }
+    .mesAvatarWrapper {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75em;
+      opacity: 0.85;
+    }
+    .mes_block { flex: 1; min-width: 0; }
+    .ch_name { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+    .name_text { font-weight: 600; }
+    .timestamp { opacity: 0.55; font-size: 0.78em; }
+    .mes_text { padding: 4px 0; line-height: 1.55; overflow-wrap: anywhere; }
+    .extraMesButtons { display: flex; gap: 4px; margin-top: 4px; }
+    .mes_button {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .mes_button:hover { background: rgba(255, 255, 255, 0.12); }
+    #form_sheld { margin-top: 12px; }
+    #qr--bar { min-height: 26px; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .qr--button { border: 1px solid rgba(255,255,255,.15); border-radius: 6px; padding: 2px 8px; background: rgba(255,255,255,.05); color: inherit; }
+    #send_form {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+    #send_textarea {
+      flex: 1;
+      min-height: 46px;
+      resize: vertical;
+      background: rgba(255, 255, 255, 0.05);
+      color: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 8px;
+      font: inherit;
+    }
+    #send_but {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(122, 162, 247, 0.25);
+      color: inherit;
+      cursor: pointer;
+    }
+    .mock-sidebar { min-width: 0; }
+    #extensions_settings {
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      padding-right: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.18);
+      padding: 10px;
+    }
+    .inline-drawer-content { display: block; }
+    .text_pole {
+      background: rgba(255, 255, 255, 0.06);
+      color: inherit;
+      border: 1px solid var(--SmartThemeBorderColor);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font: inherit;
+    }
+    .menu_button {
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      border: 1px solid var(--SmartThemeBorderColor);
+      border-radius: 6px;
+      cursor: pointer;
+      padding: 4px 8px;
+      font: inherit;
+    }
+    .menu_button:hover { background: rgba(255, 255, 255, 0.14); }
+    .checkbox_label { display: inline-flex; align-items: center; gap: 5px; }
+    .checkbox_label input { accent-color: #7aa2f7; }
+    #mock-test-output {
+      max-width: 1400px;
+      margin: 0 auto 16px;
+      padding: 0 16px;
+      white-space: pre-wrap;
+      font-family: var(--monoFontFamily);
+      font-size: 12px;
+      color: #b8f0c0;
+    }
+    @media (max-width: 900px) {
+      .mock-shell { grid-template-columns: minmax(0, 1fr); }
+      #extensions_settings { max-height: none; }
+    }
+  </style>
+  <script>
+    window.__ST_CONTEXT__ = {
+      chat: [
+        { mes: 'Hello world from the assistant.', is_user: false, is_system: false, send_date: '2026-01-01 10:00' },
+        { mes: 'Hi, assistant!', is_user: true, is_system: false, send_date: '2026-01-01 10:01' },
+        { mes: 'Old hidden summary note', is_user: false, is_system: true, xb_summary_hidden: true, send_date: '2026-01-01 10:02' },
+        { mes: 'Another world message for search.', is_user: false, is_system: false, send_date: '2026-01-01 10:03' },
+      ],
+      characters: [{ avatar: 'mock.png', name: 'Mock Character' }],
+      characterId: 0,
+      chatId: 'mock-chat',
+      groupId: null,
+    };
+    window.toastr = {
+      info: (...args) => console.log('[toast]', ...args),
+      success: (...args) => console.log('[toast]', ...args),
+      warning: (...args) => console.warn('[toast]', ...args),
+      error: (...args) => console.error('[toast]', ...args),
+    };
+    window.__UI_TEST_RESULT__ = null;
+  </script>
+</head>
+<body>
+  <div class="mock-shell">
+    <main class="mock-chat">
+      <div class="mock-title">模拟酒馆聊天</div>
+      <div id="chat">
+        <div class="mes" mesid="0" is_user="false" is_system="false">
+          <div class="mesAvatarWrapper">AI</div>
+          <div class="mes_block">
+            <div class="ch_name"><span class="name_text">Mock Character</span><span class="timestamp">10:00</span></div>
+            <div class="mes_text">Hello world from the assistant.</div>
+            <div class="extraMesButtons"><div class="mes_button fa-solid fa-ellipsis"></div></div>
+          </div>
+        </div>
+        <div class="mes" mesid="1" is_user="true" is_system="false">
+          <div class="mesAvatarWrapper">U</div>
+          <div class="mes_block">
+            <div class="ch_name"><span class="name_text">User</span><span class="timestamp">10:01</span></div>
+            <div class="mes_text">Hi, assistant!</div>
+            <div class="extraMesButtons"><div class="mes_button fa-solid fa-ellipsis"></div></div>
+          </div>
+        </div>
+        <div class="mes" mesid="2" is_user="false" is_system="true">
+          <div class="mesAvatarWrapper">AI</div>
+          <div class="mes_block">
+            <div class="ch_name"><span class="name_text">Mock Character</span><span class="timestamp">10:02</span><i class="mes_ghost"></i></div>
+            <div class="mes_text">Old hidden summary note</div>
+            <div class="extraMesButtons"><div class="mes_button fa-solid fa-ellipsis"></div></div>
+          </div>
+        </div>
+        <div class="mes" mesid="3" is_user="false" is_system="false">
+          <div class="mesAvatarWrapper">AI</div>
+          <div class="mes_block">
+            <div class="ch_name"><span class="name_text">Mock Character</span><span class="timestamp">10:03</span></div>
+            <div class="mes_text">Another world message for search.</div>
+            <div class="extraMesButtons"><div class="mes_button fa-solid fa-ellipsis"></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="form_sheld">
+        <div id="qr--bar"><button type="button" class="qr--button">快捷回复</button></div>
+        <div id="send_form">
+          <textarea id="send_textarea" rows="2" placeholder="输入消息..."></textarea>
+          <button type="button" id="send_but">发送</button>
+        </div>
+      </div>
+    </main>
+    <aside class="mock-sidebar">
+      <div id="extensions_settings"></div>
+    </aside>
+  </div>
+  <pre id="mock-test-output"></pre>
+  <script type="module" src="/scripts/extensions/third-party/tavern-lite-kit/index.js"></script>
+  <script type="module" src="/mock/ui-tests.js"></script>
+</body>
+</html>
