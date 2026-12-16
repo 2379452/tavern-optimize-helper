@@ -37,8 +37,7 @@ test('mergeDefaults 补全嵌套字段并保留已有值', () => {
   assert.equal(merged.beautify.hideScrollbar, false);
   assert.equal('hideMainScrollbar' in merged.beautify, false);
   assert.equal(merged.beautify.wiButtonVertical, false);
-  assert.equal(merged.ui.collapsedSections['beautify-reading'], false);
-  assert.equal(merged.ui.collapsedSections['beautify-custom-css'], true);
+  assert.equal('ui' in merged, false);
 });
 
 test('migrateLegacySettings 合并旧滚动条开关并清理消息折叠设置', () => {
@@ -67,6 +66,15 @@ test('migrateLegacySettings 合并旧滚动条开关并清理消息折叠设置'
   assert.equal('fold' in legacyFold.chat, false);
   assert.equal('folds' in legacyFold.chat, false);
   assert.equal(legacyFold.chat.nav.enabled, false);
+
+  const legacyUi = { ui: { collapsedSections: { 'beautify-reading': true }, theme: 'keep' } };
+  assert.equal(migrateLegacySettings(legacyUi), true);
+  assert.equal('collapsedSections' in legacyUi.ui, false);
+  assert.equal(legacyUi.ui.theme, 'keep');
+
+  const emptyUi = { ui: { collapsedSections: { 'beautify-reading': true } } };
+  assert.equal(migrateLegacySettings(emptyUi), true);
+  assert.equal('ui' in emptyUi, false);
 });
 
 test('mergeDefaults 会修复错误的字段类型', () => {

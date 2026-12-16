@@ -74,28 +74,18 @@ async function runTests() {
     );
   });
 
-  await step('切换标签页与美化分区折叠', async () => {
+  await step('切换标签页与美化分区', async () => {
     document.querySelector('.tlk-tab[data-tlk-tab="beautify"]').click();
     assert(document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'beautify', '美化页未激活');
 
     const cards = [...document.querySelectorAll('.tlk-pane[data-tlk-pane="beautify"] .tlk-card')];
     assert(cards.length === 2, `美化分区数量应为 2，实际 ${cards.length}`);
-    assert(cards.every((card) => !!card.dataset.tlkCollapsible), '美化各分区都应可折叠');
     assert(
-      cards.map((card) => card.dataset.tlkCollapsible).join(',') ===
-        'beautify-reading,beautify-custom-css',
-      '美化分区顺序异常',
+      !document.querySelector('.tlk-pane[data-tlk-pane="beautify"] [data-tlk-collapsible], .tlk-pane[data-tlk-pane="beautify"] .tlk-card-toggle'),
+      '美化分区不应再折叠',
     );
 
     const readingCard = cards[0];
-    const readingToggle = readingCard.querySelector('.tlk-card-toggle');
-    const readingBody = readingCard.querySelector('.tlk-card-body');
-    assert(
-      !readingCard.classList.contains('is-collapsed')
-        && readingBody.hidden === false
-        && readingToggle.getAttribute('aria-expanded') === 'true',
-      '阅读布局默认应展开',
-    );
     assert(readingCard.querySelector('#tlk-wi-button-vertical'), '世界书按钮竖排应在阅读布局中');
     assert(
       readingCard.querySelector('#tlk-wi-button-vertical')?.closest('.tlk-subsection')
@@ -110,21 +100,8 @@ async function runTests() {
     assert(!document.querySelector('.tlk-pane[data-tlk-pane="beautify"] #tlk-font-name'), '字体不应留在美化页');
     assert(!document.querySelector('#tlk-hide-main-scrollbar'), '右侧滚动条独立开关应已移除');
 
-    readingToggle.click();
-    assert(readingCard.classList.contains('is-collapsed') && readingBody.hidden === true, '阅读布局未收起');
-    assert(readingToggle.getAttribute('aria-expanded') === 'false', '阅读布局 aria-expanded 未更新');
-    assert(
-      readSavedSettings()['tavern-lite-kit']?.ui?.collapsedSections?.['beautify-reading'] === true,
-      '阅读布局收起状态未保存',
-    );
-    readingToggle.click();
-    assert(readingBody.hidden === false, '阅读布局重新展开失败');
-
     const cssCard = cards[1];
-    const cssToggle = cssCard.querySelector('.tlk-card-toggle');
-    assert(cssCard.classList.contains('is-collapsed'), '自定义 CSS 默认应处于折叠状态');
-    cssToggle.click();
-    assert(cssCard.querySelector('.tlk-card-body').hidden === false, '自定义 CSS 未展开');
+    assert(cssCard.querySelector('#tlk-css-text')?.offsetParent !== null, '自定义 CSS 应直接显示');
 
     document.querySelector('.tlk-tab[data-tlk-tab="fonts"]').click();
     assert(document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'fonts', '字体页未激活');
@@ -434,10 +411,7 @@ async function runTests() {
 
     const toggle = document.querySelector('#tlk-wi-button-vertical');
     assert(toggle, '未找到世界书按钮竖排开关');
-    assert(
-      toggle.closest('[data-tlk-collapsible="beautify-reading"]'),
-      '世界书按钮竖排开关应位于阅读布局卡片中',
-    );
+    assert(toggle.closest('.tlk-pane[data-tlk-pane="beautify"] .tlk-card'), '世界书按钮竖排开关应位于阅读布局卡片中');
     assert(
       document.querySelectorAll('.tlk-pane[data-tlk-pane="beautify"] .tlk-card').length === 2,
       '世界书按钮竖排不应再占用独立卡片',

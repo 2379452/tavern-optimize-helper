@@ -67,15 +67,11 @@ export const PANEL_HTML = `
       <!-- 美化 -->
       <section class="tlk-pane" data-tlk-pane="beautify" role="tabpanel">
         <!-- 阅读布局 -->
-        <section class="tlk-card tlk-card-collapsible" data-tlk-collapsible="beautify-reading">
+        <div class="tlk-card">
           <div class="tlk-card-head">
-            <button type="button" class="tlk-card-toggle" aria-expanded="true"
-              aria-controls="tlk-card-body-reading">
-              <span class="tlk-card-chevron" aria-hidden="true"></span>
-              <span class="tlk-card-title"><i class="fa-solid fa-window-maximize" aria-hidden="true"></i>阅读布局</span>
-            </button>
+            <h4><i class="fa-solid fa-window-maximize"></i>阅读布局</h4>
           </div>
-          <div class="tlk-card-body" id="tlk-card-body-reading">
+          <div>
             <div class="tlk-subsection">
               <div class="tlk-subhead">全宽阅读</div>
               <div class="tlk-check-grid">
@@ -122,22 +118,18 @@ export const PANEL_HTML = `
             </div>
 
           </div>
-        </section>
+        </div>
 
         <!-- 自定义 CSS -->
-        <section class="tlk-card tlk-card-collapsible is-collapsed" data-tlk-collapsible="beautify-custom-css">
+        <div class="tlk-card">
           <div class="tlk-card-head">
-            <button type="button" class="tlk-card-toggle" aria-expanded="false"
-              aria-controls="tlk-card-body-custom-css">
-              <span class="tlk-card-chevron" aria-hidden="true"></span>
-              <span class="tlk-card-title"><i class="fa-solid fa-code" aria-hidden="true"></i>自定义 CSS</span>
-            </button>
+            <h4><i class="fa-solid fa-code"></i>自定义 CSS</h4>
             <label class="tlk-switch">
               <input type="checkbox" id="tlk-css-enabled">
               <span>启用</span>
             </label>
           </div>
-          <div class="tlk-card-body" id="tlk-card-body-custom-css" hidden>
+          <div>
             <p class="tlk-hint">保存后会以独立的 style 标签注入页面，可随时关闭或清空。它和酒馆原生 user.css 或其他扩展的 CSS 可能叠加；样式规则会不会生效，取决于选择器优先级和加载顺序。</p>
             <textarea class="text_pole tlk-textarea tlk-code" id="tlk-css-text" rows="8"
               placeholder="例如：&#10;body { background: #111; }&#10;.mes_text { line-height: 1.8; }"></textarea>
@@ -150,7 +142,7 @@ export const PANEL_HTML = `
               </button>
             </div>
           </div>
-        </section>
+        </div>
       </section>
 
       <!-- 字体 -->

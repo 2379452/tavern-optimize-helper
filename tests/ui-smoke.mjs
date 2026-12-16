@@ -320,18 +320,6 @@ async function main() {
       throw new Error(`消息折叠功能未彻底移除：${JSON.stringify(removed)}`);
     }
     console.log('PASS  刷新后消息折叠功能与设置已移除');
-    const collapsed = await cdp.evaluate(`(() => {
-      const card = document.querySelector('[data-tlk-collapsible="beautify-custom-css"]');
-      return {
-        collapsed: card?.classList.contains('is-collapsed'),
-        expanded: card?.querySelector('.tlk-card-toggle')?.getAttribute('aria-expanded'),
-        bodyHidden: card?.querySelector('.tlk-card-body')?.hidden,
-      };
-    })()`);
-    if (collapsed.collapsed || collapsed.expanded !== 'true' || collapsed.bodyHidden !== false) {
-      throw new Error(`刷新后美化分区折叠状态未恢复：${JSON.stringify(collapsed)}`);
-    }
-    console.log('PASS  刷新后美化分区折叠状态持久化');
     const autoJump = await cdp.evaluate(`(() => ({
       enabled: document.querySelector('#tlk-auto-jump-enabled')?.checked === true,
       latestButton: !!document.querySelector('#qr--bar #tlk-scroll-latest'),

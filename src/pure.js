@@ -4,7 +4,7 @@
  */
 
 export const EXT_ID = 'tavern-lite-kit';
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.1';
 
 export function createDefaultSettings() {
   return {
@@ -41,12 +41,6 @@ export function createDefaultSettings() {
       chatFontScale: 1,
       customCssEnabled: false,
       customCss: '',
-    },
-    ui: {
-      collapsedSections: {
-        'beautify-reading': false,
-        'beautify-custom-css': true,
-      },
     },
   };
 }
@@ -100,6 +94,13 @@ export function migrateLegacySettings(settings) {
       delete chat.folds;
       changed = true;
     }
+  }
+
+  const ui = settings.ui;
+  if (isPlainObject(ui) && Object.prototype.hasOwnProperty.call(ui, 'collapsedSections')) {
+    delete ui.collapsedSections;
+    if (Object.keys(ui).length === 0) delete settings.ui;
+    changed = true;
   }
 
   return changed;
