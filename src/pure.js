@@ -4,7 +4,7 @@
  */
 
 export const EXT_ID = 'tavern-lite-kit';
-export const VERSION = '1.3.2';
+export const VERSION = '1.3.3';
 
 export function createDefaultSettings() {
   return {

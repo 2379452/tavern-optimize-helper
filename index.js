@@ -1,5 +1,5 @@
 /**
- * 酒馆轻简工坊（tavern-lite-kit）
+ * 优化助手（tavern-lite-kit）
  *
  * 轻量 SillyTavern 扩展。
  * 只保留：聊天自动跳转 / 搜索跳转 / 楼层隐藏、字体管理、
@@ -16,7 +16,7 @@ import { VERSION } from './src/pure.js';
 function reportError(error) {
   console.error('[tavern-lite-kit] 初始化失败', error);
   if (globalThis.toastr?.error) {
-    globalThis.toastr.error(`酒馆轻简工坊初始化失败：${error?.message || error}`);
+    globalThis.toastr.error(`优化助手初始化失败：${error?.message || error}`);
   }
 }
 

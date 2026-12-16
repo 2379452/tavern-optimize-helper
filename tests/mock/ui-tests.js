@@ -44,6 +44,10 @@ async function runTests() {
   );
   await sleep(450);
   await step('初始面板与工具条', async () => {
+    assert(
+      document.querySelector('#tlk-settings .inline-drawer-header b')?.textContent === '优化助手',
+      '设置面板标题应为“优化助手”',
+    );
     const tabs = [...document.querySelectorAll('.tlk-tab')].map((tab) => tab.dataset.tlkTab);
     assert(tabs.join(',') === 'chat,beautify,fonts', `标签页异常：${tabs.join(',')}`);
     assert(document.querySelector('.tlk-pane.tlk-active')?.dataset.tlkPane === 'chat', '默认应显示聊天页');

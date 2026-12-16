@@ -3,11 +3,11 @@ export const PANEL_HTML = `
 <div id="tlk-settings" class="tlk-root">
   <div class="inline-drawer">
     <div class="inline-drawer-toggle inline-drawer-header">
-      <b>酒馆轻简工坊</b>
+      <b>优化助手</b>
       <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
     </div>
     <div class="inline-drawer-content">
-      <div class="tlk-tabs" role="tablist" aria-label="酒馆轻简工坊设置">
+      <div class="tlk-tabs" role="tablist" aria-label="优化助手设置">
         <button type="button" class="tlk-tab tlk-active" data-tlk-tab="chat" role="tab" aria-selected="true">
           <i class="fa-solid fa-comments"></i><span>聊天</span>
         </button>
