@@ -1,8 +1,8 @@
-# 酒馆轻简工坊（tavern-lite-kit）
+# 优化助手（tavern-optimize-helper）
 
 一个面向 SillyTavern / TauriTavern 的轻量扩展，提供聊天自动跳转、搜索与楼层管理、美化开关、字体管理与自定义 CSS。
 
-GitHub 仓库：<https://github.com/2379452/tavern-lite-kit>
+GitHub 仓库：<https://github.com/2379452/tavern-optimize-helper>
 
 - 聊天工具：自动跳转（初次加载停在最后一条消息顶部，切换聊天或发送消息后跳到最新，快捷回复栏含「最新」按钮）、聊天搜索与楼层跳转、楼层隐藏状态面板
 - 字体：独立的「字体」页，左侧添加字体（粘贴 `@import` / `@font-face` CSS 或字体直链）、右侧字体库，两个面板左右并排
@@ -17,17 +17,17 @@ GitHub 仓库：<https://github.com/2379452/tavern-lite-kit>
 通过 SillyTavern 扩展管理器安装：在「扩展 → 安装扩展」里填：
 
 ```text
-https://github.com/2379452/tavern-lite-kit
+https://github.com/2379452/tavern-optimize-helper
 ```
 
-也可以手动安装。把整个 `tavern-lite-kit` 文件夹放到：
+也可以手动安装。把整个扩展文件夹（仓库名 `tavern-optimize-helper`）放到：
 
-- TauriTavern：`TauriTavern/data/default-user/extensions/tavern-lite-kit/`
-- 标准 SillyTavern：`data/<用户名>/extensions/third-party/tavern-lite-kit/`
+- TauriTavern：`TauriTavern/data/default-user/extensions/tavern-optimize-helper/`
+- 标准 SillyTavern：`data/<用户名>/extensions/third-party/tavern-optimize-helper/`
 
-刷新页面，在扩展设置里找到「酒馆轻简工坊」。
+刷新页面，在扩展设置里找到「优化助手」。
 
-发布包（包含运行时文件和 tests 测试目录）放在 `dist/tavern-lite-kit-1.3.1.zip`（本地打包，不随 Git 提交）。
+发布包（包含运行时文件和 tests 测试目录）放在 `dist/tavern-optimize-helper-1.3.2.zip`（本地打包，不随 Git 提交）。
 
 > 如果同时启用其他与本扩展功能重叠的扩展（例如同样会注入消息按钮、字体或全局样式的扩展），可能出现重复按钮或样式覆盖，建议只保留一套。
 
@@ -90,12 +90,12 @@ node tests/ui-smoke.mjs
 - `tests/mock/`：一个不读写真实酒馆数据的模拟酒馆页面。
 - `tests/ui-smoke.mjs`：用本机 Chrome/Edge 无头模式跑 UI 冒烟测试并截图到 `tests/shots/`，覆盖面板、自动跳转与初次加载位置、快捷回复栏最新按钮、搜索跳转、字体自动启用与字体管理、美化（含宽度/比例手动输入、合并后的隐藏滚动条）、阅读布局中的世界书按钮竖排、楼层隐藏面板、刷新后持久化、旧设置迁移、手机宽度溢出。
 
-如果当前 Windows 会话启用了 DSH 沙箱，启动无头 Chrome 需要切到完全访问权限；或者在普通浏览器里打开 `tests/mock/index.html`（需要静态服务器把 `/scripts/extensions/third-party/tavern-lite-kit/` 映射到本目录）。
+如果当前 Windows 会话启用了 DSH 沙箱，启动无头 Chrome 需要切到完全访问权限；或者在普通浏览器里打开 `tests/mock/index.html`（需要静态服务器把 `/scripts/extensions/third-party/tavern-optimize-helper/` 映射到本目录）。
 
 ## 文件
 
 ```text
-tavern-lite-kit/
+tavern-optimize-helper/
 ├── manifest.json       酒馆扩展清单
 ├── index.js            入口：初始化模块、挂载设置面板
 ├── host.js             酒馆 API 路径集中在这里

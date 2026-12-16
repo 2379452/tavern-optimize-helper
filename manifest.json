@@ -1,12 +1,12 @@
 {
-  "display_name": "酒馆轻简工坊",
+  "display_name": "优化助手",
   "loading_order": 250,
   "requires": [],
   "optional": [],
   "js": "index.js",
   "css": "style.css",
   "author": "DSH",
-  "version": "1.3.1",
-  "homePage": "https://github.com/2379452/tavern-lite-kit",
+  "version": "1.3.2",
+  "homePage": "https://github.com/2379452/tavern-optimize-helper",
   "auto_update": true
 }
