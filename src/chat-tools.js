@@ -237,8 +237,21 @@ function observeQuickReplyArea() {
   quickReplyObserver.observe(host, { childList: true, subtree: true });
 }
 
-function ensureToolbar() {
+function syncQuickReplyObserver() {
+  if (!settings.chat.autoJump.enabled) {
+    quickReplyObserver?.disconnect();
+    quickReplyObserver = null;
+    return;
+  }
   observeQuickReplyArea();
+}
+
+function toolbarSignature() {
+  return `${settings.chat.nav.enabled ? '1' : '0'}${settings.chat.hide.enabled ? '1' : '0'}`;
+}
+
+function ensureToolbar() {
+  syncQuickReplyObserver();
   ensureLatestButton();
 
   if (!settings.chat.nav.enabled && !settings.chat.hide.enabled) {
@@ -253,7 +266,11 @@ function ensureToolbar() {
     bar.id = 'tlk-chat-toolbar';
     bar.className = 'tlk-chat-toolbar';
   }
-  buildToolbarContent(bar);
+  const signature = toolbarSignature();
+  if (bar.dataset.tlkSignature !== signature || !bar.firstElementChild) {
+    buildToolbarContent(bar);
+    bar.dataset.tlkSignature = signature;
+  }
   insertToolbar(bar);
   updateChatCount();
 }

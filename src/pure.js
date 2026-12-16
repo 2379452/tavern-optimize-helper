@@ -4,7 +4,7 @@
  */
 
 export const EXT_ID = 'tavern-lite-kit';
-export const VERSION = '1.3.3';
+export const VERSION = '1.3.4';
 
 export function createDefaultSettings() {
   return {
@@ -362,7 +362,9 @@ export function buildFontApplicationCss(font) {
     String(font.css || ''),
     '',
     '/* tavern-lite-kit: 全局字体 */',
-    '*:not(i):not([class*="fa-"]):not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-light):not(.fa-thin):not(.fa-duotone):not([class*="material-symbols"]):not([class*="material-icons"]) {',
+    // 排除图标字体：Font Awesome 图标一定带 fa- 类，Material 图标带 material- 类；
+    // 用两个属性选择器代替一长串 :not，浏览器做全局样式匹配时便宜很多。
+    '*:not(i):not([class*="fa-"]):not([class*="material-"]) {',
     `  font-family: "${family}", sans-serif !important;`,
     '}',
     '',

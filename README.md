@@ -8,10 +8,6 @@ GitHub 仓库：<https://github.com/2379452/tavern-optimize-helper>
 - 字体：独立的「字体」页，左侧添加字体（粘贴 `@import` / `@font-face` CSS 或字体直链）、右侧字体库，两个面板左右并排
 - 美化：全宽文字、隐藏名字/复制按钮/滚动条（含界面右侧主滚动条）、聊天字体独立缩放、阅读布局内的世界书按钮竖排、自定义 CSS
 
-![桌面界面](tests/shots/ui-desktop.png)
-
-![美化界面](tests/shots/ui-beautify.png)
-
 ## 安装
 
 通过 SillyTavern 扩展管理器安装：在「扩展 → 安装扩展」里填：
@@ -27,7 +23,7 @@ https://github.com/2379452/tavern-optimize-helper
 
 刷新页面，在扩展设置里找到「优化助手」。
 
-发布包（包含运行时文件和 tests 测试目录）放在 `dist/tavern-optimize-helper-1.3.3.zip`（本地打包，不随 Git 提交）。
+发布包（包含运行时文件和 tests 测试目录）放在 `dist/tavern-optimize-helper-1.3.4.zip`（本地打包，不随 Git 提交）。
 
 > 如果同时启用其他与本扩展功能重叠的扩展（例如同样会注入消息按钮、字体或全局样式的扩展），可能出现重复按钮或样式覆盖，建议只保留一套。
 

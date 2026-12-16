@@ -1,6 +1,6 @@
 {
   "name": "tavern-lite-kit",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "private": true,
   "type": "module",
   "description": "优化助手：SillyTavern / TauriTavern 的轻量扩展（自动跳转、搜索跳转、楼层隐藏、字体、美化）",

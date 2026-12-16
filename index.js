@@ -6,7 +6,6 @@
  * 阅读美化开关与自定义 CSS。设置面板 HTML 内联在 src/panel.js 里。
  */
 
-import { PANEL_HTML } from './src/panel.js';
 import { getSettings } from './src/state.js';
 import { initChatTools, bindChatToolsUi } from './src/chat-tools.js';
 import { initFonts, bindFontUi } from './src/fonts.js';
@@ -20,17 +19,46 @@ function reportError(error) {
   }
 }
 
-async function waitForSettingsContainer() {
-  const selectors = ['#extensions_settings', '#extensions_settings2', '#extensions_settings_content'];
-  const started = Date.now();
-  while (Date.now() - started < 15000) {
-    for (const selector of selectors) {
-      const element = document.querySelector(selector);
-      if (element) return element;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
+const SETTINGS_SELECTORS = ['#extensions_settings', '#extensions_settings2', '#extensions_settings_content'];
+
+function findSettingsContainer() {
+  for (const selector of SETTINGS_SELECTORS) {
+    const element = document.querySelector(selector);
+    if (element) return element;
   }
   return null;
+}
+
+/** 等待扩展设置容器出现：用 MutationObserver 代替每 100ms 轮询。 */
+function waitForSettingsContainer(timeout = 15000) {
+  const existing = findSettingsContainer();
+  if (existing) return Promise.resolve(existing);
+
+  return new Promise((resolve) => {
+    let timer = null;
+    const finish = (element) => {
+      observer.disconnect();
+      if (timer) clearTimeout(timer);
+      resolve(element);
+    };
+    const observer = new MutationObserver(() => {
+      const element = findSettingsContainer();
+      if (element) finish(element);
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    timer = setTimeout(() => finish(findSettingsContainer()), timeout);
+  });
+}
+
+/** 等浏览器空闲再挂载面板；没有 requestIdleCallback 时退回下一个任务。 */
+function waitForIdle(timeout = 1500) {
+  return new Promise((resolve) => {
+    if (typeof globalThis.requestIdleCallback === 'function') {
+      globalThis.requestIdleCallback(() => resolve(), { timeout });
+    } else {
+      setTimeout(resolve, 0);
+    }
+  });
 }
 
 function bindTabs(root) {
@@ -51,24 +79,35 @@ function bindTabs(root) {
   }
 }
 
-function mountSettingsPanel() {
+async function mountSettingsPanel() {
   if (document.getElementById('tlk-settings')) return;
-  return waitForSettingsContainer().then((container) => {
-    if (!container) {
-      console.warn('[tavern-lite-kit] 没找到扩展设置容器，功能仍可使用，但设置面板无法显示。');
-      return;
-    }
-    if (document.getElementById('tlk-settings')) return;
+  const container = await waitForSettingsContainer();
+  if (!container) {
+    console.warn('[tavern-lite-kit] 没找到扩展设置容器，功能仍可使用，但设置面板无法显示。');
+    return;
+  }
 
-    container.insertAdjacentHTML('beforeend', PANEL_HTML);
-    const root = document.getElementById('tlk-settings');
-    if (!root) return;
+  // 设置面板不是首屏必需内容：等启动任务做完、主线程空闲时再加载并挂载，
+  // 避免在酒馆启动时解析面板 HTML、创建节点和绑定一堆监听器。
+  await waitForIdle();
+  if (document.getElementById('tlk-settings')) return;
 
-    bindTabs(root);
-    bindChatToolsUi(root);
-    bindFontUi(root);
-    bindBeautifyUi(root);
-  });
+  const liveContainer = container.isConnected ? container : findSettingsContainer();
+  if (!liveContainer) {
+    console.warn('[tavern-lite-kit] 扩展设置容器已消失，设置面板无法显示。');
+    return;
+  }
+
+  const { PANEL_HTML } = await import('./src/panel.js');
+  if (document.getElementById('tlk-settings')) return;
+  liveContainer.insertAdjacentHTML('beforeend', PANEL_HTML);
+  const root = document.getElementById('tlk-settings');
+  if (!root) return;
+
+  bindTabs(root);
+  bindChatToolsUi(root);
+  bindFontUi(root);
+  bindBeautifyUi(root);
 }
 
 async function boot() {
@@ -82,16 +121,15 @@ async function boot() {
   initFonts();
   initBeautify();
 
-  await mountSettingsPanel();
+  // 面板挂载放到空闲时间，不阻塞其他模块在启动阶段生效。
+  void mountSettingsPanel().catch(reportError);
 }
 
 function scheduleBoot() {
   const run = () => {
     boot().catch(reportError);
   };
-  if (typeof globalThis.jQuery === 'function') {
-    globalThis.jQuery(run);
-  } else if (document.readyState === 'loading') {
+  if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', run, { once: true });
   } else {
     run();

@@ -118,12 +118,18 @@ function observeWiRoot() {
   wiObserver.observe(root, { childList: true, subtree: true });
 }
 
+function disconnectWiRoot() {
+  wiObserver?.disconnect();
+  wiObserver = null;
+}
+
 function applyWiButtonLayout() {
   if (!settings) return;
   if (settings.beautify.wiButtonVertical) {
     observeWiRoot();
     wrapWiButtons();
   } else {
+    disconnectWiRoot();
     unwrapWiButtons();
   }
 }
@@ -131,7 +137,6 @@ function applyWiButtonLayout() {
 function bindWiButtonSupport() {
   if (wiSupportBound) return;
   wiSupportBound = true;
-  observeWiRoot();
   document.addEventListener('click', (event) => {
     if (!settings?.beautify?.wiButtonVertical) return;
     const target = event.target instanceof Element ? event.target.closest('#WIDrawerIcon') : null;
